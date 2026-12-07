@@ -169,10 +169,14 @@ internal fun shouldGroupMessages(a: ChatMessage?, b: ChatMessage?): Boolean {
     return kotlin.math.abs(b.createdAtMs - a.createdAtMs) <= 3 * 60_000L
 }
 
-internal fun formatDateHeader(ms: Long, today: String, yesterday: String): String {
-    val now = System.currentTimeMillis()
-    if (isSameDay(ms, now)) return today
-    if (isSameDay(ms, now - 86_400_000L)) return yesterday
+internal fun formatDateHeader(
+    ms: Long,
+    today: String,
+    yesterday: String,
+    nowMs: Long = System.currentTimeMillis(),
+): String {
+    if (isSameDay(ms, nowMs)) return today
+    if (isSameDay(ms, nowMs - 86_400_000L)) return yesterday
     return SimpleDateFormat("d MMMM yyyy", Locale.getDefault()).format(Date(ms))
 }
 
