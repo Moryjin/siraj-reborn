@@ -44,7 +44,7 @@ class RebornPowerFeaturesUnitTest {
                 fromMe = false,
                 text = "رسالة صوتية",
                 createdAtLabel = "10:05",
-                attachment = MediaAttachment(id = "a1", type = MediaAttachmentType.AUDIO, fileName = "voice.m4a", mimeType = "audio/mp4", durationSec = 12),
+                attachment = MediaAttachment(type = MediaAttachmentType.AUDIO, fileName = "voice.m4a", mimeType = "audio/mp4", durationSec = 12),
             ),
         )
 
