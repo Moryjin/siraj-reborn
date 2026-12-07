@@ -2,7 +2,7 @@ name: Siraj Reborn v1 Native Kotlin CI
 
 on:
   push:
-    branches: [ main, "feat/**" ]
+    branches: [ main, "feat/**", "improve/**" ]
   pull_request:
     branches: [ main ]
   workflow_dispatch:
