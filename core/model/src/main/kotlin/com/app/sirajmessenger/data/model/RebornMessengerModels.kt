@@ -96,8 +96,8 @@ object RebornWireCodec {
     private const val VANISH_PREFIX = "👻 [متلاشية] "
     private const val GIANT_PREFIX = "⚡ [تفاعل] "
     private const val VIEW_ONCE_PREFIX = "1️⃣ [مرة واحدة] "
-    private val POLL_REGEX = Regex("""^📊 \[استطلاع\|([A-Za-z0-9_-]{3,40})\]\s+(.+?)\s+\|\|\s+(.+)$""")
-    private val VOTE_REGEX = Regex("""^🗳️ \[تصويت\|([A-Za-z0-9_-]{3,40})\|(\d+)\]\s*(.*)$""")
+    private val POLL_REGEX = Regex("""^📊 \[استطلاع\|([A-Za-z0-9_-]{1,40})\]\s+(.+?)\s+\|\|\s+(.+)$""")
+    private val VOTE_REGEX = Regex("""^🗳️ \[تصويت\|([A-Za-z0-9_-]{1,40})\|(\d+)\]\s*(.*)$""")
     private val STICKER_REGEX = Regex("""^🎨 \[ملصق\|([A-Za-z0-9_-]{2,24})\]\s+(.+?)\s+—\s+(.+)$""")
     private val LOCATION_REGEX = Regex("""^📍 \[موقع\]\s+(.+?)\s+\|\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$""")
     private val CONTACT_REGEX = Regex("""^👤 \[بطاقة صديق\]\s+(.+?)\s+\|\s+(@?[A-Za-z0-9_.-]{2,40})$""")
