@@ -162,14 +162,14 @@ private fun isSameDay(aMs: Long, bMs: Long): Boolean {
         ca.get(Calendar.DAY_OF_YEAR) == cb.get(Calendar.DAY_OF_YEAR)
 }
 
-private fun shouldGroupMessages(a: ChatMessage?, b: ChatMessage?): Boolean {
+internal fun shouldGroupMessages(a: ChatMessage?, b: ChatMessage?): Boolean {
     if (a == null || b == null) return false
     if (a.fromMe != b.fromMe) return false
     if (!isSameDay(a.createdAtMs, b.createdAtMs)) return false
     return kotlin.math.abs(b.createdAtMs - a.createdAtMs) <= 3 * 60_000L
 }
 
-private fun formatDateHeader(ms: Long, today: String, yesterday: String): String {
+internal fun formatDateHeader(ms: Long, today: String, yesterday: String): String {
     val now = System.currentTimeMillis()
     if (isSameDay(ms, now)) return today
     if (isSameDay(ms, now - 86_400_000L)) return yesterday
