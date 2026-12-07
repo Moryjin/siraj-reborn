@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">سراج ريبورن</string>
+    <string name="app_tagline">تجربة مسنجر عربية متكاملة متصلة بسراج</string>
+    <string name="cd_back">رجوع</string>
+    <string name="cd_send">إرسال</string>
+    <string name="cd_voice_call">مكالمة صوتية</string>
+    <string name="cd_video_call">مكالمة فيديو</string>
+    <string name="cd_attach_image">إرفاق صورة</string>
+    <string name="cd_attach_file">إرفاق ملف</string>
+    <string name="cd_record_voice">تسجيل رسالة صوتية</string>
+</resources>

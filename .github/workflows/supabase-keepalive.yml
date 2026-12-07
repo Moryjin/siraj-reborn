@@ -1,0 +1,24 @@
+name: إبقاء قاعدة بيانات سراج نشطة
+
+on:
+  schedule:
+    # Runs every 4 days at 06:00 UTC so Supabase Free Tier never pauses after 7 days idle
+    - cron: "0 6 */4 * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    name: نبضة فحص لقاعدة بيانات Supabase
+    runs-on: ubuntu-latest
+    steps:
+      - name: إرسال نبضة صحية خفيفة إلى siraj_health_ping
+        run: |
+          response=$(curl -sS -w "\n%{http_code}" \
+            -X POST "https://ujrstuexttuanfrjhrkw.supabase.co/rest/v1/rpc/siraj_health_ping" \
+            -H "apikey: sb_publishable_FJKc3FmXqiNoj21MDfBzxQ_FRbS6nKq" \
+            -H "Content-Type: application/json" \
+            -d '{}')
+          code=$(echo "$response" | tail -n1)
+          body=$(echo "$response" | head -n-1)
+          echo "HTTP $code — $body"
+          test "$code" -eq 200

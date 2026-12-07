@@ -1,0 +1,82 @@
+# Siraj v6.0 — Self-Hosting Stack (PostgreSQL + PostgREST + GoTrue Auth + Coturn STUN/TURN)
+# Copy deploy/.env.example -> deploy/.env and set strong secrets before running:
+#   docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: siraj-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in deploy/.env}
+      POSTGRES_DB: ${POSTGRES_DB:-siraj}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - siraj_pgdata:/var/lib/postgresql/data
+      - ../supabase/migrations:/migrations:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-siraj}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  gotrue:
+    image: supabase/gotrue:v2.164.0
+    container_name: siraj-auth
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      GOTRUE_API_HOST: "0.0.0.0"
+      GOTRUE_API_PORT: "9999"
+      API_EXTERNAL_URL: ${PUBLIC_API_URL:-https://siraj.example.com}
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-siraj}?search_path=auth
+      GOTRUE_SITE_URL: ${SITE_URL:-https://siraj.example.com}
+      GOTRUE_JWT_SECRET: ${JWT_SECRET:?Set 32+ char JWT_SECRET in deploy/.env}
+      GOTRUE_JWT_EXP: 3600
+      GOTRUE_MAILER_AUTOCONFIRM: "false"
+      GOTRUE_SMTP_HOST: ${SMTP_HOST:-}
+      GOTRUE_SMTP_PORT: ${SMTP_PORT:-587}
+      GOTRUE_SMTP_USER: ${SMTP_USER:-}
+      GOTRUE_SMTP_PASS: ${SMTP_PASS:-}
+      GOTRUE_SMTP_ADMIN_EMAIL: ${SMTP_FROM:-noreply@siraj.example.com}
+    ports:
+      - "127.0.0.1:9999:9999"
+
+  postgrest:
+    image: postgrest/postgrest:v12.2.3
+    container_name: siraj-rest
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGRST_DB_URI: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-siraj}
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_JWT_SECRET: ${JWT_SECRET}
+    ports:
+      - "127.0.0.1:3000:3000"
+
+  coturn:
+    image: coturn/coturn:4.6.2
+    container_name: siraj-turn
+    restart: unless-stopped
+    network_mode: host
+    command:
+      - "-n"
+      - "--log-file=stdout"
+      - "--realm=${TURN_REALM:-siraj.example.com}"
+      - "--user=${TURN_USER:-siraj}:${TURN_PASSWORD:?Set TURN_PASSWORD in deploy/.env}"
+      - "--listening-port=3478"
+      - "--min-port=49160"
+      - "--max-port=49200"
+      - "--lt-cred-mech"
+      - "--fingerprint"
+
+volumes:
+  siraj_pgdata:
