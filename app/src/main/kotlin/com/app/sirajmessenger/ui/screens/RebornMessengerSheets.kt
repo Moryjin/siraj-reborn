@@ -184,7 +184,7 @@ fun RebornPollComposerSheet(
                 Text("إنشاء استطلاع رأي تفاعلي", style = MaterialTheme.typography.titleLarge, color = palette.text)
             }
             Text(
-                "متوافق 100% مع سراج — يظهر تفاعلياً في سراج ريبورن ومقروءاً في سراج v6.",
+                "يظهر كبطاقة تفاعلية في سراج ريبورن وكنص عربي مقروء في سراج v6.",
                 style = MaterialTheme.typography.bodySmall,
                 color = palette.muted,
             )
@@ -368,11 +368,11 @@ fun RebornChatCustomizationSheet(
 
             HorizontalDivider(color = palette.border)
 
-            // 4. Vanish Mode + Screenshot Roast Shield
+            // 4. Vanish Mode disabled notice (C-07: no server/peer deletion implemented yet)
             Surface(
                 shape = RoundedCornerShape(16.dp),
                 color = if (customization.vanishModeEnabled) Color(0xFF1A1030) else palette.elevated,
-                border = BorderStroke(1.dp, if (customization.vanishModeEnabled) Color(0xFFA855F7) else palette.border),
+                border = BorderStroke(1.dp, if (customization.vanishModeEnabled) Color(0xFFF59E0B) else palette.border),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(
@@ -383,20 +383,33 @@ fun RebornChatCustomizationSheet(
                     Icon(
                         imageVector = Icons.Rounded.VisibilityOff,
                         contentDescription = null,
-                        tint = Color(0xFFA855F7),
+                        tint = if (customization.vanishModeEnabled) Color(0xFFF59E0B) else palette.muted,
                         modifier = Modifier.size(24.dp),
                     )
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("وضع التلاشي (Vanish Mode)", style = MaterialTheme.typography.titleMedium, color = palette.text)
                         Text(
-                            "تختفي الرسائل المتلاشية فور إغلاق المحادثة مع تفعيل درع الـ 100 رسالة ساخرة للسكرين شوت.",
+                            text = if (customization.vanishModeEnabled) {
+                                "إخفاء محلي قديم مفعّل (ليس حذفاً)"
+                            } else {
+                                "الرسائل المؤقتة (معطّلة حالياً)"
+                            },
+                            style = MaterialTheme.typography.titleMedium,
+                            color = palette.text,
+                        )
+                        Text(
+                            text = if (customization.vanishModeEnabled) {
+                                "تحذير: هذا الوضع يخفي الرسائل على جهازك فقط ولا يحذفها من الخادم أو من جهاز الطرف الآخر. أغلقه الآن."
+                            } else {
+                                "معطّل عمداً لأنه لا يحذف الرسائل فعلياً من خادم Supabase أو من جهاز الطرف الآخر (بما في ذلك Siraj v6.1.0)."
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             color = palette.muted,
                         )
                     }
                     Switch(
                         checked = customization.vanishModeEnabled,
-                        onCheckedChange = { onToggleVanishMode() },
+                        enabled = customization.vanishModeEnabled,
+                        onCheckedChange = { if (customization.vanishModeEnabled) onToggleVanishMode() },
                     )
                 }
             }

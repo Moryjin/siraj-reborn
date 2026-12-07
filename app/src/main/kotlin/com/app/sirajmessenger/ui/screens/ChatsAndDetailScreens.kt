@@ -883,7 +883,7 @@ fun ChatDetailScreen(
                         Text(
                             text = when {
                                 isPeerTyping -> "يكتب الآن..."
-                                vanishMode -> "وضع التلاشي 👻"
+                                vanishMode -> "إخفاء محلي قديم (غير محذوف) ⚠️"
                                 else -> "نشط الآن"
                             },
                             style = MaterialTheme.typography.labelSmall,
@@ -982,9 +982,9 @@ fun ChatDetailScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Text(
-                        text = "👻 وضع التلاشي مفعّل — تختفي الرسائل عند المغادرة · درع الـ 100 رسالة نشط",
+                        text = "⚠️ تنبيه: الإخفاء المحلي القديم مفعّل — لا يحذف الرسائل من الخادم أو الطرف الآخر. أغلقه الآن.",
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color(0xFFE9D5FF),
+                        color = Color(0xFFFDE68A),
                         modifier = Modifier.weight(1f),
                     )
                     TextButton(onClick = { vm.toggleVanishMode(chatId) }) {
@@ -1025,7 +1025,7 @@ fun ChatDetailScreen(
                     Text(peerDisplayName, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = if (vanishMode) Color.White else palette.text)
                     Text(chat?.handle.orEmpty(), style = MaterialTheme.typography.bodySmall, color = palette.muted)
                     Text(
-                        "متصلان عبر شبكة سراج المشفّرة — ابدأ المحادثة أو أرسل تحية سريعة 👋",
+                        "ابدأ المحادثة على شبكة سراج أو أرسل تحية سريعة 👋",
                         style = MaterialTheme.typography.bodySmall,
                         color = palette.muted,
                         textAlign = TextAlign.Center,
@@ -1414,15 +1414,25 @@ fun ChatDetailScreen(
 
                 HorizontalDivider(color = palette.border)
 
-                SheetActionRow(Icons.Rounded.VisibilityOff, if (vanishMode) "إيقاف وضع التلاشي 👻" else "تفعيل وضع التلاشي (Vanish Mode)", tint = Color(0xFFA855F7)) {
-                    vm.toggleVanishMode(chat.id)
-                    showChatInfoSheet = false
+                if (vanishMode) {
+                    SheetActionRow(Icons.Rounded.VisibilityOff, "إيقاف الإخفاء المحلي القديم ⚠️", tint = Color(0xFFF59E0B)) {
+                        vm.toggleVanishMode(chat.id)
+                        showChatInfoSheet = false
+                    }
+                } else {
+                    SheetActionRow(Icons.Rounded.VisibilityOff, "الرسائل المؤقتة معطّلة (لا يوجد حذف سحابي بعد)", tint = palette.muted) {
+                        Toast.makeText(
+                            context,
+                            "معطّل حالياً: لا يحذف الرسائل من الخادم أو من جهاز الطرف الآخر.",
+                            Toast.LENGTH_LONG,
+                        ).show()
+                    }
                 }
                 SheetActionRow(Icons.Rounded.BubbleChart, "فتح كفقاعة عائمة (Android Bubbles)", tint = accentTint) {
                     vm.openChatBubble(chat)
                     showChatInfoSheet = false
                 }
-                SheetActionRow(Icons.Rounded.Schedule, "الرسائل المجدولة ومرة واحدة ⏰", tint = Color(0xFFF59E0B)) {
+                SheetActionRow(Icons.Rounded.Schedule, "الرسائل المجدولة والموقع والبطاقات ⏰", tint = Color(0xFFF59E0B)) {
                     showChatInfoSheet = false
                     showPlusPowerSheet = true
                 }

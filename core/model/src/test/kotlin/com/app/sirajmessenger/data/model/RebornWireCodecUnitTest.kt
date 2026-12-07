@@ -59,7 +59,7 @@ class RebornWireCodecUnitTest {
         assertTrue(parsed is ParsedRebornMessage.GiantReaction)
         assertEquals("🔥", (parsed as ParsedRebornMessage.GiantReaction).emoji)
         assertEquals("🔥", RebornWireCodec.formatPreview(giant))
-        assertEquals("👻 رسالة متلاشية", RebornWireCodec.formatPreview(RebornWireCodec.encodeVanish("سر")))
+        assertEquals("👻 رسالة بإخفاء محلي", RebornWireCodec.formatPreview(RebornWireCodec.encodeVanish("سر")))
     }
 
     @Test

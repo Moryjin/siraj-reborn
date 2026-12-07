@@ -392,7 +392,7 @@ fun RebornEffectBubbleContent(
                     RebornMessageEffect.FIRE -> "🔥 تأثير نار"
                     RebornMessageEffect.HEARTS -> "❤️ تأثير قلوب"
                     RebornMessageEffect.CONFETTI -> "🎉 احتفال"
-                    RebornMessageEffect.NONE -> if (isVanish) "👻 متلاشية" else ""
+                    RebornMessageEffect.NONE -> if (isVanish) "⚠️ إخفاء محلي فقط (غير محذوف)" else ""
                 }
                 if (badge.isNotBlank()) {
                     Text(

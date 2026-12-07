@@ -950,10 +950,11 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
 
     fun toggleVanishMode(chatId: String) {
         val wasEnabled = customizationFor(chatId).vanishModeEnabled
-        updateCustomization(chatId) { it.copy(vanishModeEnabled = !wasEnabled) }
-        if (wasEnabled) {
-            purgeVanishMessages(chatId)
-        }
+        // Security hardening (C-07): disallow enabling Vanish Mode until real server/peer deletion
+        // is implemented. Only allow turning OFF a previously enabled legacy local flag.
+        if (!wasEnabled) return
+        updateCustomization(chatId) { it.copy(vanishModeEnabled = false) }
+        purgeVanishMessages(chatId)
     }
 
     fun purgeVanishMessages(chatId: String) {
@@ -1006,8 +1007,8 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
         effect: RebornMessageEffect,
         replyTo: ReplyReference? = null,
     ) {
-        val vanish = customizationFor(chatId).vanishModeEnabled
-        val encoded = RebornWireCodec.encodeEffect(text, effect, vanish = vanish)
+        // Security hardening (C-07): do not tag outgoing messages as Vanish while server/peer deletion is absent.
+        val encoded = RebornWireCodec.encodeEffect(text, effect, vanish = false)
         sendMessage(chatId, encoded, replyTo = replyTo)
     }
 
@@ -1132,8 +1133,9 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun sendViewOnceMessage(chatId: String, secretText: String) {
-        if (secretText.isBlank()) return
-        sendMessage(chatId, RebornWireCodec.encodeViewOnce(secretText))
+        // Security hardening (C-07): View-Once sending is disabled until real server/peer deletion
+        // is implemented. Existing incoming View-Once messages remain readable via RebornWireCodec.
+        return
     }
 
     fun markViewOnceConsumed(messageId: String) {

@@ -282,7 +282,6 @@ fun RebornScheduleAndShareSheet(
     var tab by remember { mutableIntStateOf(0) } // 0=Schedule, 1=ViewOnce, 2=Location & Contact
     var schedText by remember(initialDraft) { mutableStateOf(initialDraft) }
     var delayMins by remember { mutableIntStateOf(15) }
-    var secretText by remember { mutableStateOf("") }
     var locLabel by remember { mutableStateOf("موقعي الآن") }
     val fmt = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
 
@@ -299,7 +298,7 @@ fun RebornScheduleAndShareSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                listOf("جدولة ⏰", "مرة واحدة 1️⃣", "موقع / صديق").forEachIndexed { idx, lbl ->
+                listOf("جدولة ⏰", "إخفاء محلي ⚠️", "موقع / صديق").forEachIndexed { idx, lbl ->
                     val sel = tab == idx
                     Surface(
                         onClick = { tab = idx },
@@ -389,35 +388,29 @@ fun RebornScheduleAndShareSheet(
 
                 1 -> {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(Icons.Rounded.LooksOne, contentDescription = null, tint = theme.accentColor())
-                        Text("رسالة سرية تُقرأ مرة واحدة فقط", style = MaterialTheme.typography.titleLarge, color = palette.text)
+                        Icon(Icons.Rounded.LooksOne, contentDescription = null, tint = Color(0xFFF59E0B))
+                        Text("الإخفاء المحلي المؤقت (معطّل حالياً)", style = MaterialTheme.typography.titleLarge, color = palette.text)
                     }
-                    Text(
-                        "تظهر مغلقة داخل المحادثة، وبمجرد فتحها وإغلاقها تُقفل تلقائياً ولا يمكن قراءتها مجدداً.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = palette.muted,
-                    )
-                    OutlinedTextField(
-                        value = secretText,
-                        onValueChange = { secretText = it },
-                        label = { Text("اكتب الرسالة السرية هنا") },
-                        minLines = 2,
+                    Surface(
                         shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Button(
-                        onClick = {
-                            if (secretText.isNotBlank()) {
-                                onSendViewOnce(secretText)
-                                onDismiss()
-                            }
-                        },
-                        enabled = secretText.isNotBlank(),
-                        shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = theme.accentColor()),
+                        color = Color(0xFFF59E0B).copy(alpha = 0.14f),
+                        border = BorderStroke(1.dp, Color(0xFFF59E0B).copy(alpha = 0.55f)),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text("إرسال كرسالة لمرة واحدة 1️⃣", fontWeight = FontWeight.Bold)
+                        Text(
+                            text = "تحذير أمني: تم تعطيل إرسال رسائل «العرض لمرة واحدة» مؤقتاً لأن التطبيق لا يحذف النص فعلياً من خادم Supabase ولا من جهاز الطرف الآخر (ويظهر كنص عادي مقروء في Siraj v6.1.0). لا تستخدمه لمعلومات سرية حتى يُنفَّذ حذف خادمي وطرفي حقيقي.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = palette.text,
+                            modifier = Modifier.padding(12.dp),
+                        )
+                    }
+                    Button(
+                        onClick = {},
+                        enabled = false,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("الإرسال معطّل حتى دعم الحذف الفعلي", fontWeight = FontWeight.Bold)
                     }
                 }
 

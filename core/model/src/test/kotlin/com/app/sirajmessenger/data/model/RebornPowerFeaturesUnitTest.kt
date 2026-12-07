@@ -12,7 +12,7 @@ class RebornPowerFeaturesUnitTest {
         val parsedVo = RebornWireCodec.parse(vo)
         assertTrue(parsedVo is ParsedRebornMessage.ViewOnce)
         assertEquals("رمز الدخول السري 9481", (parsedVo as ParsedRebornMessage.ViewOnce).secretText)
-        assertEquals("1️⃣ رسالة سرية لمرة واحدة", RebornWireCodec.formatPreview(vo))
+        assertEquals("1️⃣ رسالة بإخفاء محلي", RebornWireCodec.formatPreview(vo))
 
         val st = RebornWireCodec.encodeSticker("vibes", "🚀", "انطلقنا للقمة!")
         val parsedSt = RebornWireCodec.parse(st) as ParsedRebornMessage.Sticker

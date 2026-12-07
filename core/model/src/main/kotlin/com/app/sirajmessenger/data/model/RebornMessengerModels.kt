@@ -263,11 +263,11 @@ object RebornWireCodec {
     fun formatPreview(rawText: String): String {
         return when (val parsed = parse(rawText)) {
             is ParsedRebornMessage.Plain -> parsed.text
-            is ParsedRebornMessage.Vanish -> "👻 رسالة متلاشية"
+            is ParsedRebornMessage.Vanish -> "👻 رسالة بإخفاء محلي"
             is ParsedRebornMessage.GiantReaction -> parsed.emoji
             is ParsedRebornMessage.Poll -> "📊 استطلاع: ${parsed.poll.question}"
             is ParsedRebornMessage.PollVote -> "🗳️ ${parsed.vote.label.ifBlank { "تم التصويت في الاستطلاع" }}"
-            is ParsedRebornMessage.ViewOnce -> "1️⃣ رسالة سرية لمرة واحدة"
+            is ParsedRebornMessage.ViewOnce -> "1️⃣ رسالة بإخفاء محلي"
             is ParsedRebornMessage.Sticker -> "${parsed.glyph} ملصق: ${parsed.title}"
             is ParsedRebornMessage.LocationPin -> "📍 موقع: ${parsed.label}"
             is ParsedRebornMessage.ContactCard -> "👤 بطاقة صديق: ${parsed.displayName}"

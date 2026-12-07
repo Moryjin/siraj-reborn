@@ -93,12 +93,12 @@ fun RebornViewOnceCard(
             }
             Column {
                 Text(
-                    text = if (consumed) "تم فتحها وانتهت" else "رسالة لمرة واحدة",
+                    text = if (consumed) "مخفية محلياً على هذا الجهاز" else "رسالة بإخفاء محلي (غير محذوفة)",
                     style = MaterialTheme.typography.labelLarge,
                     color = if (consumed) palette.muted else palette.text,
                 )
                 Text(
-                    text = if (consumed) "مغلقة تلقائياً لحماية الخصوصية" else "اضغط للقراءة مرة واحدة فقط",
+                    text = if (consumed) "أُخفيت محلياً فقط — تبقى محفوظة على الخادم" else "اضغط للعرض (لا تُحذف من الخادم أو الطرف الآخر)",
                     style = MaterialTheme.typography.bodySmall,
                     color = palette.muted,
                 )
@@ -114,7 +114,7 @@ fun RebornViewOnceCard(
             },
             containerColor = palette.surface,
             title = {
-                Text("رسالة سرية (عرض لمرة واحدة 1️⃣)", color = palette.text)
+                Text("رسالة بإخفاء محلي فقط ⚠️", color = palette.text)
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -132,7 +132,7 @@ fun RebornViewOnceCard(
                         )
                     }
                     Text(
-                        text = "بمجرد إغلاق هذه النافذة لن يمكن فتح الرسالة مجدداً على هذا الجهاز.",
+                        text = "تنبيه: الإغلاق يخفي العرض على هذا الجهاز فقط، ولا يحذف النص من الخادم ولا من جهاز الطرف الآخر.",
                         style = MaterialTheme.typography.labelSmall,
                         color = palette.muted,
                     )
@@ -145,7 +145,7 @@ fun RebornViewOnceCard(
                         onConsume(messageId)
                     },
                 ) {
-                    Text("إغلاق وإتلاف العرض", color = theme.accentColor(), fontWeight = FontWeight.Bold)
+                    Text("إغلاق وإخفاء محلياً", color = theme.accentColor(), fontWeight = FontWeight.Bold)
                 }
             },
         )
