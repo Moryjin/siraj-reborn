@@ -209,6 +209,7 @@ object RebornAnalyticsEngine {
         val links = extractUrls(recent)
         val polls = recent.count { RebornWireCodec.parse(it.text) is ParsedRebornMessage.Poll }
         val questions = recent
+            .filterNot { RebornWireCodec.parse(it.text) is ParsedRebornMessage.Poll }
             .map { RebornWireCodec.formatPreview(it.text).trim() }
             .filter { (it.contains("؟") || it.contains("?")) && it.length >= 6 }
             .takeLast(3)
