@@ -7,10 +7,12 @@
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
-    <!-- Milestone 7 & 11: Voice Notes & Audio/Video Calls (requested strictly at runtime) -->
+    <!-- Milestone 7 & 11: Voice Notes & Audio Calls (requested strictly at runtime) -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
 
     <!-- Milestone 8: Offline Bluetooth Classic RFCOMM Transport (Android 12+ scoped) -->
     <uses-permission
@@ -45,6 +47,11 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/siraj_file_paths" />
         </provider>
+
+        <service
+            android:name=".data.calls.SirajCallForegroundService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
 
         <activity
             android:name=".MainActivity"

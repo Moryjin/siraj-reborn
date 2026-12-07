@@ -201,6 +201,70 @@ class SirajE2eeUnitTest {
     }
 
     @Test
+    fun callSignalingAuthSignsDtlsFingerprintAndRejectsMitmOrExpiredTimestamp() {
+        val alice = SirajE2eeProtocol.generateIdentity(deviceId = "dev-alice")
+        val sampleSdp = """
+            v=0
+            o=- 12345 2 IN IP4 127.0.0.1
+            a=fingerprint:sha-256 AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99
+            m=audio 9 UDP/TLS/RTP/SAVPF 111
+        """.trimIndent()
+        val now = 1_750_000_000_000L
+        val signed = SirajCallSignalingAuth.signSdpDtls(
+            conversationId = "conv-call-1",
+            kind = "offer",
+            senderId = "uid-alice",
+            sdp = sampleSdp,
+            identitySignPrivB64 = alice.identitySignPrivB64,
+            timestampMs = now,
+        )
+        assertTrue(signed != null)
+        val (sigB64, ts) = signed!!
+
+        assertTrue(
+            SirajCallSignalingAuth.verifySdpDtls(
+                conversationId = "conv-call-1",
+                kind = "offer",
+                senderId = "uid-alice",
+                sdp = sampleSdp,
+                sigB64 = sigB64,
+                senderSignPubB64 = alice.identitySignPubB64,
+                timestampMs = ts,
+                nowMs = now + 5_000L,
+            ),
+        )
+
+        // MITM altering DTLS fingerprint MUST fail verification
+        val mitmSdp = sampleSdp.replace("AA:BB:CC", "FF:FF:FF")
+        assertFalse(
+            SirajCallSignalingAuth.verifySdpDtls(
+                conversationId = "conv-call-1",
+                kind = "offer",
+                senderId = "uid-alice",
+                sdp = mitmSdp,
+                sigB64 = sigB64,
+                senderSignPubB64 = alice.identitySignPubB64,
+                timestampMs = ts,
+                nowMs = now + 5_000L,
+            ),
+        )
+
+        // Expired replay timestamp (> 5 min skew) MUST fail verification
+        assertFalse(
+            SirajCallSignalingAuth.verifySdpDtls(
+                conversationId = "conv-call-1",
+                kind = "offer",
+                senderId = "uid-alice",
+                sdp = sampleSdp,
+                sigB64 = sigB64,
+                senderSignPubB64 = alice.identitySignPubB64,
+                timestampMs = ts,
+                nowMs = now + 400_000L,
+            ),
+        )
+    }
+
+    @Test
     fun lanAeadEncryptsFramesAndRejectsWrongRoomCode() {
         val json = """{"id":"1","sender":"أحمد","text":"رسالة عبر الشبكة المحلية"}"""
         val encrypted = SirajLanAead.encryptFrame("SIRAJ-4821", json)

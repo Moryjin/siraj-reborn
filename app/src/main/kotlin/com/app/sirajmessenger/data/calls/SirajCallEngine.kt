@@ -1,10 +1,16 @@
 package com.app.sirajmessenger.data.calls
 
 import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
+import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.Ringtone
 import android.media.RingtoneManager
+import android.os.Build
+import com.app.sirajmessenger.core.security.SirajCallSignalingAuth
 import com.app.sirajmessenger.data.cloud.SirajCloudClient
+import com.app.sirajmessenger.data.local.SirajStorage
 import com.app.sirajmessenger.data.model.CallLogEntry
 import com.app.sirajmessenger.data.model.CallLogStatus
 import com.app.sirajmessenger.data.model.CallType
@@ -67,6 +73,10 @@ data class CallSignalPayload(
     val candidate: String? = null,
     val sdpMid: String? = null,
     val sdpMLineIndex: Int = 0,
+    // Additive C-05 Ed25519 DTLS fingerprint signature fields (null on legacy v6.1.0 peers)
+    val dtlsSigB64: String? = null,
+    val senderSignPubB64: String? = null,
+    val sigTsMs: Long? = null,
 )
 
 data class IncomingCallOffer(
@@ -76,6 +86,7 @@ data class IncomingCallOffer(
     val callerHandle: String,
     val callType: CallType,
     val sdpOffer: String,
+    val signalVerified: Boolean = false,
     val receivedAtMs: Long = System.currentTimeMillis(),
 )
 
@@ -88,6 +99,7 @@ data class ActiveCallUiState(
     val muted: Boolean = false,
     val speakerOn: Boolean = false,
     val cameraEnabled: Boolean = false,
+    val signalVerified: Boolean = false,
     val elapsedSeconds: Int = 0,
     val statusNote: String = "",
     val error: String? = null,
@@ -130,6 +142,12 @@ class SirajCallEngine(
     private var ringResendJob: Job? = null
     private var durationJob: Job? = null
     private var callStartedAtMs: Long = 0L
+    private var isCurrentCallOutgoing: Boolean = true
+    private var activeMyUserId: String = ""
+    private var activeMyName: String = ""
+    private var activeMyHandle: String = ""
+    private var audioFocusRequest: AudioFocusRequest? = null
+    private val localStorage: SirajStorage by lazy { SirajStorage(appContext) }
 
     // Buffered ICE candidates so candidates generated before SDP Answer / Accept are never lost
     private val pendingLocalIce = CopyOnWriteArrayList<CallSignalPayload>()
@@ -219,6 +237,8 @@ class SirajCallEngine(
                                 // Duplicate ring heartbeat for same incoming call; keep ringing
                                 return
                             }
+                            // C-05: reject any signed offer whose Ed25519 DTLS signature fails verification
+                            val verified = verifyIncomingSignalSignature(convId, sig) ?: return
                             pendingRemoteIce.clear()
                             val callType = runCatching { CallType.valueOf(sig.callType) }.getOrDefault(CallType.AUDIO)
                             _incomingCall.value = IncomingCallOffer(
@@ -228,6 +248,7 @@ class SirajCallEngine(
                                 callerHandle = sig.callerHandle,
                                 callType = callType,
                                 sdpOffer = sdp,
+                                signalVerified = verified,
                             )
                             startRingtone()
                         }
@@ -293,21 +314,26 @@ class SirajCallEngine(
         pendingLocalIce.clear()
         pendingRemoteIce.clear()
         callStartedAtMs = System.currentTimeMillis()
+        isCurrentCallOutgoing = true
+        activeMyName = callerName
+        activeMyHandle = callerHandle
         _state.value = ActiveCallUiState(
             phase = CallPhase.DIALING,
             conversationId = conversationId,
             peerName = peerName,
             peerHandle = peerHandle,
-            callType = callType,
+            callType = CallType.AUDIO,
             speakerOn = callType == CallType.VIDEO,
-            cameraEnabled = callType == CallType.VIDEO,
-            statusNote = "جارٍ تهيئة WebRTC والاتصال بـ $peerName…",
+            cameraEnabled = false,
+            statusNote = "جارٍ تهيئة WebRTC الصوتي والاتصال بـ $peerName…",
         )
         configureAudioForCall(speaker = callType == CallType.VIDEO)
+        SirajCallForegroundService.start(appContext, peerName)
 
         scope.launch {
             val myUserId = cloudClient.currentSession()?.userId ?: "local-caller"
-            val pc = buildPeerConnection(conversationId, myUserId, callerName, callerHandle, callType, iceConfig)
+            activeMyUserId = myUserId
+            val pc = buildPeerConnection(conversationId, myUserId, callerName, callerHandle, CallType.AUDIO, iceConfig)
             if (pc == null) {
                 _state.update { it.copy(phase = CallPhase.ENDED, error = "تعذر تهيئة محرك WebRTC على هذا الجهاز.") }
                 onFinished(buildLogEntry(CallLogStatus.FAILED))
@@ -331,12 +357,13 @@ class SirajCallEngine(
                 object : SimpleSdpObserver() {
                     override fun onCreateSuccess(desc: SessionDescription) {
                         pc.setLocalDescription(SimpleSdpObserver(), desc)
-                        val offerPayload = CallSignalPayload(
+                        val offerPayload = buildSignedSdpPayload(
+                            conversationId = conversationId,
                             kind = "offer",
                             senderId = myUserId,
                             callerName = callerName,
                             callerHandle = callerHandle,
-                            callType = callType.name,
+                            callType = CallType.AUDIO,
                             sdp = desc.description,
                         )
                         sendSignal(conversationId, offerPayload)
@@ -386,22 +413,32 @@ class SirajCallEngine(
         pendingLocalIce.clear()
         pendingRemoteIce.clear()
         callStartedAtMs = System.currentTimeMillis()
+        isCurrentCallOutgoing = false
+        activeMyName = myName
+        activeMyHandle = myHandle
 
         _state.value = ActiveCallUiState(
             phase = CallPhase.NEGOTIATING,
             conversationId = offer.conversationId,
             peerName = offer.callerName,
             peerHandle = offer.callerHandle,
-            callType = offer.callType,
+            callType = CallType.AUDIO,
             speakerOn = offer.callType == CallType.VIDEO,
-            cameraEnabled = offer.callType == CallType.VIDEO,
-            statusNote = "جارٍ قبول المكالمة وتوصيل الصوت…",
+            cameraEnabled = false,
+            signalVerified = offer.signalVerified,
+            statusNote = if (offer.signalVerified) {
+                "جارٍ قبول المكالمة (بصمة DTLS موثّقة)…"
+            } else {
+                "⚠️ جارٍ قبول المكالمة (إشارة غير موقّعة — إصدار أقدم)…"
+            },
         )
         configureAudioForCall(speaker = offer.callType == CallType.VIDEO)
+        SirajCallForegroundService.start(appContext, offer.callerName)
 
         scope.launch {
             val myUserId = cloudClient.currentSession()?.userId ?: "local-callee"
-            val pc = buildPeerConnection(offer.conversationId, myUserId, myName, myHandle, offer.callType, iceConfig)
+            activeMyUserId = myUserId
+            val pc = buildPeerConnection(offer.conversationId, myUserId, myName, myHandle, CallType.AUDIO, iceConfig)
             if (pc == null) {
                 _state.update { it.copy(phase = CallPhase.ENDED, error = "تعذر تهيئة محرك WebRTC للرد.") }
                 onFinished(buildLogEntry(CallLogStatus.FAILED))
@@ -437,12 +474,13 @@ class SirajCallEngine(
                                     pc.setLocalDescription(SimpleSdpObserver(), desc)
                                     sendSignal(
                                         offer.conversationId,
-                                        CallSignalPayload(
+                                        buildSignedSdpPayload(
+                                            conversationId = offer.conversationId,
                                             kind = "answer",
                                             senderId = myUserId,
                                             callerName = myName,
                                             callerHandle = myHandle,
-                                            callType = offer.callType.name,
+                                            callType = CallType.AUDIO,
                                             sdp = desc.description,
                                         ),
                                     )
@@ -536,7 +574,9 @@ class SirajCallEngine(
                             _state.update { it.copy(phase = CallPhase.CONNECTED, statusNote = "متصل الآن (WebRTC DTLS-SRTP)") }
                         }
                         PeerConnection.IceConnectionState.DISCONNECTED -> {
-                            _state.update { it.copy(phase = CallPhase.RECONNECTING, statusNote = "جارٍ إعادة الاتصال…") }
+                            _state.update { it.copy(phase = CallPhase.RECONNECTING, statusNote = "جارٍ إعادة الاتصال (ICE restart)…") }
+                            // H-02 fix: trigger WebRTC ICE restart on network handoffs
+                            triggerIceRestart(conversationId, myUserId, myName, myHandle)
                         }
                         PeerConnection.IceConnectionState.FAILED -> {
                             _state.update { it.copy(error = "فشل اتصال ICE — جرّب إضافة خادم TURN في الإعدادات") }
@@ -619,9 +659,66 @@ class SirajCallEngine(
     private fun handleIncomingActiveSignal(conversationId: String, sig: CallSignalPayload) {
         val pc = peerConnection ?: return
         when (sig.kind) {
+            "offer" -> {
+                // H-02 fix: handle glare (simultaneous offers) and ICE-restart re-offers cleanly
+                val sdpText = sig.sdp ?: return
+                val verified = verifyIncomingSignalSignature(conversationId, sig)
+                if (verified == null) {
+                    _state.update { it.copy(phase = CallPhase.ENDED, error = "⚠️ فشل التحقق من توقيع بصمة DTLS — تم رفض الاتصال.") }
+                    return
+                }
+                val isPolite = activeMyUserId < sig.senderId
+                val isGlare = pc.signalingState() == PeerConnection.SignalingState.HAVE_LOCAL_OFFER
+                if (isGlare && !isPolite) {
+                    // Impolite peer ignores colliding offer; polite peer will accept ours
+                    return
+                }
+                ringResendJob?.cancel()
+                pc.setRemoteDescription(
+                    object : SimpleSdpObserver() {
+                        override fun onSetSuccess() {
+                            for (remoteIce in pendingRemoteIce) {
+                                pc.addIceCandidate(remoteIce)
+                            }
+                            pendingRemoteIce.clear()
+                            val constraints = MediaConstraints().apply {
+                                mandatory.add(MediaConstraints.KeyValuePair("OfferToReceiveAudio", "true"))
+                                mandatory.add(MediaConstraints.KeyValuePair("OfferToReceiveVideo", "false"))
+                            }
+                            pc.createAnswer(
+                                object : SimpleSdpObserver() {
+                                    override fun onCreateSuccess(desc: SessionDescription) {
+                                        pc.setLocalDescription(SimpleSdpObserver(), desc)
+                                        sendSignal(
+                                            conversationId,
+                                            buildSignedSdpPayload(
+                                                conversationId = conversationId,
+                                                kind = "answer",
+                                                senderId = activeMyUserId.ifBlank { "local" },
+                                                callerName = activeMyName,
+                                                callerHandle = activeMyHandle,
+                                                callType = CallType.AUDIO,
+                                                sdp = desc.description,
+                                            ),
+                                        )
+                                    }
+                                },
+                                constraints,
+                            )
+                        }
+                    },
+                    SessionDescription(SessionDescription.Type.OFFER, sdpText),
+                )
+                _state.update { it.copy(signalVerified = verified, statusNote = "تم التوفيق وإعادة تفاوض WebRTC…") }
+            }
             "answer" -> {
                 ringResendJob?.cancel()
                 val sdpText = sig.sdp ?: return
+                val verified = verifyIncomingSignalSignature(conversationId, sig)
+                if (verified == null) {
+                    _state.update { it.copy(phase = CallPhase.ENDED, error = "⚠️ فشل التحقق من توقيع بصمة DTLS للرد — تم إنهاء الاتصال.") }
+                    return
+                }
                 pc.setRemoteDescription(
                     object : SimpleSdpObserver() {
                         override fun onSetSuccess() {
@@ -637,7 +734,16 @@ class SirajCallEngine(
                     },
                     SessionDescription(SessionDescription.Type.ANSWER, sdpText),
                 )
-                _state.update { it.copy(statusNote = "تم قبول المكالمة · جارٍ توصيل الصوت…") }
+                _state.update {
+                    it.copy(
+                        signalVerified = verified,
+                        statusNote = if (verified) {
+                            "تم قبول المكالمة (بصمة DTLS موثّقة) · جارٍ التوصيل…"
+                        } else {
+                            "⚠️ تم قبول المكالمة (إشارة غير موقّعة — إصدار أقدم)…"
+                        },
+                    )
+                }
             }
             "ice" -> {
                 val cand = sig.candidate ?: return
@@ -691,13 +797,18 @@ class SirajCallEngine(
 
     fun toggleSpeaker() {
         val next = !_state.value.speakerOn
-        @Suppress("DEPRECATION")
-        runCatching { audioManager?.isSpeakerphoneOn = next }
+        applySpeakerRouting(next)
         _state.update { it.copy(speakerOn = next) }
     }
 
     fun toggleCamera() {
-        _state.update { it.copy(cameraEnabled = !it.cameraEnabled) }
+        // H-02 honesty fix: no VideoTrack exists yet — never display a fake enabled camera state
+        _state.update {
+            it.copy(
+                cameraEnabled = false,
+                statusNote = "المكالمات صوتية فقط حالياً (مسار الفيديو قيد التطوير)",
+            )
+        }
     }
 
     fun endCall(saveLog: Boolean = true): CallLogEntry? {
@@ -734,6 +845,7 @@ class SirajCallEngine(
         peerConnection = null
         pendingLocalIce.clear()
         pendingRemoteIce.clear()
+        SirajCallForegroundService.stop(appContext)
         restoreAudioMode()
         _state.value = ActiveCallUiState(phase = CallPhase.IDLE)
         return log
@@ -763,11 +875,105 @@ class SirajCallEngine(
             peerHandle = s.peerHandle,
             conversationId = s.conversationId,
             type = s.callType,
-            outgoing = true,
+            outgoing = isCurrentCallOutgoing,
             status = status,
             durationSec = s.elapsedSeconds,
             startedAtMs = if (callStartedAtMs > 0L) callStartedAtMs else System.currentTimeMillis(),
         )
+    }
+
+    private fun buildSignedSdpPayload(
+        conversationId: String,
+        kind: String,
+        senderId: String,
+        callerName: String,
+        callerHandle: String,
+        callType: CallType,
+        sdp: String,
+    ): CallSignalPayload {
+        val identity = runCatching { localStorage.getOrCreateE2eeIdentity() }.getOrNull()
+        val signed = identity?.let {
+            runCatching {
+                SirajCallSignalingAuth.signSdpDtls(
+                    conversationId = conversationId,
+                    kind = kind,
+                    senderId = senderId,
+                    sdp = sdp,
+                    identitySignPrivB64 = it.identitySignPrivB64,
+                )
+            }.getOrNull()
+        }
+        return CallSignalPayload(
+            kind = kind,
+            senderId = senderId,
+            callerName = callerName,
+            callerHandle = callerHandle,
+            callType = callType.name,
+            sdp = sdp,
+            dtlsSigB64 = signed?.first,
+            senderSignPubB64 = if (signed != null) identity?.identitySignPubB64 else null,
+            sigTsMs = signed?.second,
+        )
+    }
+
+    /**
+     * Returns true if Ed25519 DTLS signature verified cleanly, false if unsigned (legacy peer),
+     * or null if a signature was supplied and FAILED verification (must reject as potential MITM).
+     */
+    private fun verifyIncomingSignalSignature(conversationId: String, sig: CallSignalPayload): Boolean? {
+        val sdp = sig.sdp ?: return null
+        val sigB64 = sig.dtlsSigB64
+        val pubB64 = sig.senderSignPubB64
+        val ts = sig.sigTsMs
+        if (sigB64.isNullOrBlank() && pubB64.isNullOrBlank()) {
+            return false // Legacy unsigned v6.1.0 client (surfaced as warning in UI)
+        }
+        if (sigB64.isNullOrBlank() || pubB64.isNullOrBlank() || ts == null) {
+            return null // Malformed partial signature -> reject
+        }
+        val ok = SirajCallSignalingAuth.verifySdpDtls(
+            conversationId = conversationId,
+            kind = sig.kind,
+            senderId = sig.senderId,
+            sdp = sdp,
+            sigB64 = sigB64,
+            senderSignPubB64 = pubB64,
+            timestampMs = ts,
+        )
+        return if (ok) true else null
+    }
+
+    private fun triggerIceRestart(conversationId: String, myUserId: String, myName: String, myHandle: String) {
+        val pc = peerConnection ?: return
+        if (!isCurrentCallOutgoing) return
+        runCatching {
+            pc.restartIce()
+            val constraints = MediaConstraints().apply {
+                mandatory.add(MediaConstraints.KeyValuePair("IceRestart", "true"))
+                mandatory.add(MediaConstraints.KeyValuePair("OfferToReceiveAudio", "true"))
+                mandatory.add(MediaConstraints.KeyValuePair("OfferToReceiveVideo", "false"))
+            }
+            pc.createOffer(
+                object : SimpleSdpObserver() {
+                    override fun onCreateSuccess(desc: SessionDescription) {
+                        pc.setLocalDescription(SimpleSdpObserver(), desc)
+                        sendSignal(
+                            conversationId,
+                            buildSignedSdpPayload(
+                                conversationId = conversationId,
+                                kind = "offer",
+                                senderId = myUserId,
+                                callerName = myName,
+                                callerHandle = myHandle,
+                                callType = CallType.AUDIO,
+                                sdp = desc.description,
+                            ),
+                        )
+                    }
+                },
+                constraints,
+            )
+        }
     }
 
     private fun startDurationTicker() {
@@ -782,19 +988,61 @@ class SirajCallEngine(
 
     private fun configureAudioForCall(speaker: Boolean) {
         runCatching {
-            audioManager?.mode = AudioManager.MODE_IN_COMMUNICATION
-            audioManager?.isMicrophoneMute = false
-            @Suppress("DEPRECATION")
-            audioManager?.isSpeakerphoneOn = speaker
+            val am = audioManager ?: return
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val attrs = AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                    .build()
+                val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                    .setAudioAttributes(attrs)
+                    .build()
+                audioFocusRequest = req
+                am.requestAudioFocus(req)
+            }
+            am.mode = AudioManager.MODE_IN_COMMUNICATION
+            am.isMicrophoneMute = false
+            applySpeakerRouting(speaker)
+        }
+    }
+
+    private fun applySpeakerRouting(speaker: Boolean) {
+        runCatching {
+            val am = audioManager ?: return
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val targetType = if (speaker) {
+                    AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
+                } else {
+                    AudioDeviceInfo.TYPE_BUILTIN_EARPIECE
+                }
+                val device = am.availableCommunicationDevices.firstOrNull { it.type == targetType }
+                if (device != null) {
+                    am.setCommunicationDevice(device)
+                } else if (!speaker) {
+                    am.clearCommunicationDevice()
+                }
+            } else {
+                @Suppress("DEPRECATION")
+                am.isSpeakerphoneOn = speaker
+            }
         }
     }
 
     private fun restoreAudioMode() {
         runCatching {
-            audioManager?.isMicrophoneMute = false
-            @Suppress("DEPRECATION")
-            audioManager?.isSpeakerphoneOn = false
-            audioManager?.mode = AudioManager.MODE_NORMAL
+            val am = audioManager ?: return
+            am.isMicrophoneMute = false
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                am.clearCommunicationDevice()
+            } else {
+                @Suppress("DEPRECATION")
+                am.isSpeakerphoneOn = false
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                audioFocusRequest?.let { am.abandonAudioFocusRequest(it) }
+                audioFocusRequest = null
+            }
+            am.mode = AudioManager.MODE_NORMAL
         }
     }
 

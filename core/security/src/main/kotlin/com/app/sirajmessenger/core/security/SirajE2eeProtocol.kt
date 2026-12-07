@@ -398,6 +398,71 @@ object SirajMediaCipher {
 }
 
 /**
+ * C-05 WebRTC DTLS fingerprint authentication using Google Tink Ed25519Sign / Ed25519Verify.
+ * Signs the canonical tuple (conversationId | kind | senderId | dtlsFingerprint | timestampMs)
+ * so a rogue broadcast relay or MITM cannot silently substitute the DTLS certificate fingerprint.
+ */
+object SirajCallSignalingAuth {
+    private val FINGERPRINT_REGEX = Regex("""(?im)^a=fingerprint:(sha-256\s+[0-9a-f:]+)\s*$""")
+    const val DEFAULT_MAX_SKEW_MS: Long = 300_000L
+
+    fun extractDtlsFingerprint(sdp: String?): String? {
+        if (sdp.isNullOrBlank()) return null
+        val match = FINGERPRINT_REGEX.find(sdp) ?: return null
+        return match.groupValues[1].trim().uppercase(Locale.US)
+    }
+
+    fun signSdpDtls(
+        conversationId: String,
+        kind: String,
+        senderId: String,
+        sdp: String,
+        identitySignPrivB64: String,
+        timestampMs: Long = System.currentTimeMillis(),
+    ): Pair<String, Long>? {
+        val fp = extractDtlsFingerprint(sdp) ?: return null
+        val canonical = buildCanonicalPayload(conversationId, kind, senderId, fp, timestampMs)
+        val priv = SirajBase64.decode(identitySignPrivB64)
+        return try {
+            val sig = Ed25519Sign(priv).sign(canonical)
+            SirajBase64.encode(sig) to timestampMs
+        } finally {
+            priv.fill(0)
+        }
+    }
+
+    fun verifySdpDtls(
+        conversationId: String,
+        kind: String,
+        senderId: String,
+        sdp: String,
+        sigB64: String,
+        senderSignPubB64: String,
+        timestampMs: Long,
+        nowMs: Long = System.currentTimeMillis(),
+        maxSkewMs: Long = DEFAULT_MAX_SKEW_MS,
+    ): Boolean = runCatching {
+        if (kotlin.math.abs(nowMs - timestampMs) > maxSkewMs) return false
+        val fp = extractDtlsFingerprint(sdp) ?: return false
+        val canonical = buildCanonicalPayload(conversationId, kind, senderId, fp, timestampMs)
+        val pub = SirajBase64.decode(senderSignPubB64)
+        val sig = SirajBase64.decode(sigB64)
+        Ed25519Verify(pub).verify(sig, canonical)
+        true
+    }.getOrDefault(false)
+
+    private fun buildCanonicalPayload(
+        conversationId: String,
+        kind: String,
+        senderId: String,
+        fingerprint: String,
+        timestampMs: Long,
+    ): ByteArray =
+        "siraj-call-dtls-v1|$conversationId|$kind|$senderId|$fingerprint|$timestampMs"
+            .toByteArray(Charsets.UTF_8)
+}
+
+/**
  * Symmetric 60-digit Safety Number generator (12 groups × 5 digits) using iterated SHA-512
  * over canonicalized (handle, identityPublicKey) pairs. Both parties compute the exact
  * same 60-digit fingerprint regardless of ordering, and any key change alters it completely.

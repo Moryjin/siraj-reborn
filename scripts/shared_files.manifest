@@ -26,6 +26,7 @@ core/database/src/test/kotlin/com/app/sirajmessenger/core/database/SirajDatabase
 # Shared app data engines (SirajMediaEngine.kt intentionally differs for Reborn playback speed)
 app/src/main/kotlin/com/app/sirajmessenger/data/ai/SirajAiEngine.kt
 app/src/main/kotlin/com/app/sirajmessenger/data/calls/SirajCallEngine.kt
+app/src/main/kotlin/com/app/sirajmessenger/data/calls/SirajCallForegroundService.kt
 app/src/main/kotlin/com/app/sirajmessenger/data/cloud/SirajCloudClient.kt
 app/src/main/kotlin/com/app/sirajmessenger/data/cloud/SirajOutboxWorker.kt
 app/src/main/kotlin/com/app/sirajmessenger/data/lan/LanRoomEngine.kt
