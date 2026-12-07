@@ -38,7 +38,7 @@ class RebornSocialSyncClient(
         conversationId: String,
         custom: RebornChatCustomization,
     ): Boolean = withContext(Dispatchers.IO) {
-        if (!conversationId.isUuid()) return@withContext false
+        if (!isUuid(conversationId)) return@withContext false
         val session = cloud.currentSession() ?: return@withContext false
         val (baseUrl, apiKey) = cloud.activeEndpoint()
         runCatching {
@@ -78,14 +78,15 @@ class RebornSocialSyncClient(
                     for (elem in arr) {
                         val o = elem.jsonObject
                         val convId = o["conversation_id"]?.jsonPrimitive?.contentOrNull ?: continue
-                        val themeId = o["theme_id"]?.jsonPrimitive?.contentOrNull ?: RebornChatTheme.COBALT.id
+                        val themeId = o["theme_id"]?.jsonPrimitive?.contentOrNull ?: RebornChatTheme.ELECTRIC_COBALT.id
                         val nick = o["peer_nickname"]?.jsonPrimitive?.contentOrNull.orEmpty()
                         val emoji = o["quick_emoji"]?.jsonPrimitive?.contentOrNull?.ifBlank { "👍" } ?: "👍"
+                        val resolvedTheme = RebornChatTheme.entries.firstOrNull { it.id == themeId } ?: RebornChatTheme.ELECTRIC_COBALT
                         put(
                             convId,
                             RebornChatCustomization(
                                 chatId = convId,
-                                theme = RebornChatTheme.fromId(themeId),
+                                theme = resolvedTheme,
                                 nickname = nick,
                                 quickReactionEmoji = emoji,
                                 vanishModeEnabled = false,
