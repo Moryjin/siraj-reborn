@@ -77,10 +77,10 @@ class RebornPowerFeaturesUnitTest {
         val dayMs = 86_400_000L
         val base = 20_000L * dayMs
         val msgs = listOf(
-            ChatMessage(id = "a", fromMe = true, text = "يوم 1", createdAtMs = base),
-            ChatMessage(id = "b", fromMe = false, text = "يوم 2", createdAtMs = base + dayMs),
-            ChatMessage(id = "c", fromMe = true, text = "يوم 3", createdAtMs = base + 2 * dayMs),
-            ChatMessage(id = "d", fromMe = true, text = "قديم جداً", createdAtMs = base - 5 * dayMs),
+            ChatMessage(id = "a", fromMe = true, text = "يوم 1", createdAtLabel = "10:00", createdAtMs = base),
+            ChatMessage(id = "b", fromMe = false, text = "يوم 2", createdAtLabel = "10:00", createdAtMs = base + dayMs),
+            ChatMessage(id = "c", fromMe = true, text = "يوم 3", createdAtLabel = "10:00", createdAtMs = base + 2 * dayMs),
+            ChatMessage(id = "d", fromMe = true, text = "قديم جداً", createdAtLabel = "10:00", createdAtMs = base - 5 * dayMs),
         )
         assertEquals(3, RebornAnalyticsEngine.computeChatStreakDays(msgs))
         assertEquals(0, RebornAnalyticsEngine.computeChatStreakDays(emptyList()))
