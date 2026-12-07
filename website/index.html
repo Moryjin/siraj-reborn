@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Siraj Reborn v1.1.0 — سراج ريبورن | تجربة فيسبوك مسنجر عربية 1:1 متصلة بسراج</title>
-  <meta name="description" content="Siraj Reborn v1.0.0: تطبيق مراسلة عربي أصلي بنمط فيسبوك مسنجر متصل 100% بشبكة Siraj — 8 ثيمات تدرّج، وضع التلاشي مع 100 رسالة ساخرة للسكرين شوت، استطلاعات رأي، هدايا، وفقاعات عائمة." />
+  <title>Siraj Reborn v1.1.0 — سراج ريبورن | واجهة مسنجر عربية مبنية على مخطط سراج</title>
+  <meta name="description" content="Siraj Reborn v1.1.0: تطبيق مراسلة عربي مفتوح المصدر بنمط مسنجر يشارك مخطط Supabase مع Siraj v6.1.0 — 8 ثيمات محلية، استطلاعات، تأثيرات رسائل، وفقاعات عائمة (معاينة الموقع ثابتة محلياً)." />
   <link rel="icon" type="image/png" href="assets/icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -45,14 +45,14 @@
         <div>
           <div class="eyebrow">
             <span class="live-dot" aria-hidden="true"></span>
-            <span>متصل 100% بشبكة Siraj الحية · Google Tink E2EE + WebRTC</span>
+            <span>يشارك مخطط Supabase مع Siraj v6.1.0 · قيد التحصين الأمني</span>
           </div>
           <h1>
             سراج يولد من جديد...
-            <span class="grad-text">بتجربة مسنجر متكاملة.</span>
+            <span class="grad-text">بواجهة مسنجر عربية مفتوحة.</span>
           </h1>
           <p class="hero-lead">
-            <strong>سراج ريبورن (<code>Siraj Reborn v1.0.0</code>)</strong> يُثبّت بجانب <code>Siraj</code> ويتواصل مع مستخدميه لحظياً على نفس السحابة، مع إضافة <code>8</code> ثيمات دردشة متدرّجة، شريط النشطين والملاحظات الفقاعية <code>24h</code>، وضع التلاشي <code>Vanish Mode</code> المدمج بدرع الـ <code>100</code> رسالة ساخرة، استطلاعات الرأي التفاعلية، وتغليف الهدايا والفقاعات العائمة!
+            <strong>سراج ريبورن (<code>Siraj Reborn v1.1.0</code>)</strong> تطبيق مستقل (<code>com.moryjin.sirajreborn</code>) يُثبّت بجانب <code>Siraj v6.1.0</code> ويشارك نفس مخطط السحابة القابل للتخصيص، مع <code>8</code> ثيمات دردشة محلية، وتأثيرات رسائل واستطلاعات عبر <code>RebornWireCodec</code>، وفقاعات عائمة على أندرويد <code>11+</code>. راجع <code>README.md</code> للقيود الأمنية والتقنية الموثّقة.
           </p>
 
           <div class="cta-row">
@@ -66,22 +66,25 @@
 
           <div class="stats-row">
             <div class="stat">
-              <strong>100% متوافق</strong>
-              <span>مراسلة ومكالمات حية مع <code>Siraj v6</code></span>
+              <strong>مخطط مشترك</strong>
+              <span>يتكامل نصياً مع <code>Siraj v6.1.0</code></span>
             </div>
             <div class="stat">
               <strong>8 ثيمات</strong>
-              <span>تدرّجات حية + ألقاب لكل محادثة</span>
+              <span>تدرّجات وألقاب محلية لكل محادثة</span>
             </div>
             <div class="stat">
-              <strong>100 رسالة</strong>
-              <span>درع ساخر ضد لقطات الشاشة في <code>Vanish</code></span>
+              <strong>100 جملة</strong>
+              <span>بطاقة ساخرة محلية (Android 14+)</span>
             </div>
           </div>
         </div>
 
-        <!-- Interactive Electric Pulse Messenger Playground -->
-        <div class="sim-column" aria-label="محاكي مسنجر تفاعلي حي">
+        <!-- Static Local UI Preview (No Server Connection) -->
+        <div class="sim-column" aria-label="معاينة واجهة محلية ثابتة (غير متصلة بخادم)">
+          <div style="font-size:0.8rem;color:var(--muted);margin-bottom:8px;text-align:center;">
+            معاينة تفاعلية محلية ثابتة (محاكاة واجهة بـ JS فقط — غير متصلة بأي خادم)
+          </div>
           <div class="swatch-bar" aria-label="اختر ثيم المحادثة">
             <button class="swatch-btn active" type="button" title="Electric Cobalt" data-c1="#0084ff" data-c2="#5b4bff" style="background:linear-gradient(135deg,#0084ff,#5b4bff)"></button>
             <button class="swatch-btn" type="button" title="Aurora Violet" data-c1="#7c3aed" data-c2="#ec4899" style="background:linear-gradient(135deg,#7c3aed,#ec4899)"></button>
@@ -98,11 +101,11 @@
                 <div class="p-user">
                   <div class="p-avatar">أ</div>
                   <div class="p-meta">
-                    <strong>أمينة (لقب مخصص)</strong>
-                    <span id="sim-status">نشطة الآن · متصلة عبر Siraj v6</span>
+                    <strong>أمينة (معاينة ثابتة)</strong>
+                    <span id="sim-status">محاكاة واجهة محلية · بدون اتصال خادم</span>
                   </div>
                 </div>
-                <span style="font-size:0.75rem;color:var(--muted);">E2EE · 60-digit</span>
+                <span style="font-size:0.75rem;color:var(--muted);">معاينة UI</span>
               </div>
 
               <div class="bubble-in">
@@ -151,9 +154,10 @@
     <section class="section" id="features">
       <div class="container">
         <span class="section-kicker">Messenger Superpowers</span>
-        <h2>كل ما تحبه في فيسبوك مسنجر... مع خصوصية وتشفير سراج</h2>
+        <h2>واجهة مستوحاة من مسنجر مع بيان صريح للقيود الحالية</h2>
         <p class="section-desc">
-          كل ميزة جديدة مبنية بطبقة ترميز <code>RebornWireCodec</code> متوافقة عكسياً بحيث يراها مستخدم <code>Siraj v6.1.0</code> نصاً منظماً واضحاً بينما يستمتع بها مستخدم <code>Siraj Reborn</code> ببطاقات تفاعلية حية.
+          تُرمَّز التأثيرات والاستطلاعات والملصقات عبر <code>RebornWireCodec</code> كنصوص عربية مقروءة في <code>Siraj v6.1.0</code>.
+          ملاحظة مهمة: <code>View-Once</code> و<code>Vanish Mode</code> تعملان حالياً كإخفاء/مسح محلي على الجهاز فقط (لا تحذفان من الخادم)، والرسائل المجدولة تعمل أثناء فتح التطبيق فقط، والمكالمات صوتية فقط حالياً.
         </p>
 
         <div class="bento-grid">
@@ -174,18 +178,18 @@
           </article>
 
           <article class="bento-card span-5">
-            <span class="tag-pill pink">Vanish Mode + 100 Roasts</span>
-            <h3>وضع التلاشي مع درع الـ 100 رسالة ساخرة</h3>
+            <span class="tag-pill pink">وضع داكن محلي + ردود Android 14+</span>
+            <h3>المسح المحلي + بطاقة ساخرة محلية ضد السكرين شوت</h3>
             <p>
-              رسائل تختفي تلقائياً عند الخروج من المحادثة مع حماية <code>FLAG_SECURE</code> ورشق تلقائي من <code>100</code> رسالة ساخرة عربية عند محاولات السكرين شوت المتكررة!
+              مسح محلي للرسائل الموسومة من جهازك عند الخروج مع <code>FLAG_SECURE</code> (تبقى محفوظة على الخادم ولدى الطرف الآخر)، وعرض بطاقة محلية واحدة عشوائية من <code>100</code> جملة ساخرة بعد أكثر من 3 محاولات على <code>Android 14+</code> فقط.
             </p>
           </article>
 
           <article class="bento-card span-7">
-            <span class="tag-pill">True 1:1 Messenger UX + 10 Power Tools</span>
-            <h3>واجهة مسنجر حقيقية 1:1 مع 10 ميزات إنتاجية فعالة</h3>
+            <span class="tag-pill">واجهة مسنجر + أدوات محلية (v1.1.0)</span>
+            <h3>واجهة بـ 4 تبويبات مع أدوات إنتاجية وتنظيم محلي</h3>
             <p>
-              قائمة جانبية منزلقة <code>☰</code>، شبكة قصص بصرية من عمودين، تبويب مكالمات مخصّص، فقاعات متدرّجة متصلة، رسائل مجدولة تلقائياً ⏰، تذكيرات رسائل، رسائل لمرة واحدة <code>1️⃣</code>، 24 ملصقاً وردود سريعة <code>/</code>، مواقع وبطاقات أصدقاء، مركز وسائط وروابط وإحصائيات، وملخّص محادثة محلي فوري!
+              قائمة جانبية <code>☰</code>، شبكة قصص بعمودين، تبويب مكالمات صوتية، فقاعات متدرّجة، جدولة رسائل وتذكيرات (تعمل أثناء فتح التطبيق فقط حالياً)، 24 ملصقاً وردود سريعة <code>/</code>، مواقع وبطاقات أصدقاء، مركز وسائط وإحصائيات، وملخّص محادثة محلي دون اتصال.
             </p>
           </article>
         </div>
@@ -216,7 +220,7 @@
             </p>
           </div>
           <div class="cta-row" style="margin-bottom:0;">
-            <a class="btn btn-primary" href="https://github.com/Moryjin/siraj-reborn/releases/latest">صفحة الإصدار v1.0.0</a>
+            <a class="btn btn-primary" href="https://github.com/Moryjin/siraj-reborn/releases/latest">صفحة الإصدار v1.1.0</a>
             <a class="btn btn-ghost" href="https://github.com/Moryjin/siraj">مشروع Siraj الأصلي</a>
           </div>
         </div>
@@ -226,8 +230,8 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <span><strong>Siraj Reborn v1.0.0</strong> — Electric Pulse Messenger · رخصة MIT</span>
-      <span>تطوير <a href="https://github.com/Moryjin">Moryjin</a> · متصل 100% بشبكة <a href="https://github.com/Moryjin/siraj">Siraj</a></span>
+      <span><strong>Siraj Reborn v1.1.0</strong> — Electric Pulse Messenger · رخصة MIT</span>
+      <span>تطوير <a href="https://github.com/Moryjin">Moryjin</a> · يشارك مخطط <a href="https://github.com/Moryjin/siraj">Siraj v6.1.0</a> · معاينة الموقع ثابتة محلياً</span>
     </div>
   </footer>
 
@@ -296,7 +300,7 @@
       vanishBtn.addEventListener("click", () => {
         const on = phone.classList.toggle("vanish");
         vanishBtn.classList.toggle("vanish-on", on);
-        simStatus.textContent = on ? "وضع التلاشي مفعّل — تختفي الرسائل عند الخروج" : "نشطة الآن · متصلة عبر Siraj v6";
+        simStatus.textContent = on ? "معاينة الوضع الداكن (مسح محلي على الجهاز فقط)" : "محاكاة واجهة محلية · بدون اتصال خادم";
       });
 
       const roasts = [

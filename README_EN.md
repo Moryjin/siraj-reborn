@@ -1,29 +1,30 @@
 <div align="center">
 
-<img src="website/assets/icon.png" alt="Siraj Reborn v1.0.0 Icon" width="112" height="112" />
+<img src="website/assets/icon.png" alt="Siraj Reborn v1.1.0 Icon" width="112" height="112" />
 
-<h1>Siraj Reborn — Electric Pulse Messenger</h1>
+<h1>Siraj Reborn — Electric Pulse Messenger (<code>v1.1.0</code>)</h1>
 
-<p><strong>Facebook Messenger-Inspired Arabic &amp; English Native Kotlin Chat — 100% Live-Interoperable with <a href="https://github.com/Moryjin/siraj">Siraj</a></strong></p>
+<p><strong>Messenger-Style Arabic &amp; English Native Kotlin Client Sharing the <a href="https://github.com/Moryjin/siraj">Siraj v6.1.0</a> Supabase Schema</strong></p>
 
 <p>
-  <a href="https://moryjin.github.io/siraj-reborn/"><img src="https://img.shields.io/badge/Live_Playground-GitHub_Pages-0084FF?style=for-the-badge&logo=githubpages&logoColor=white" alt="Live Playground" /></a>
+  <a href="https://moryjin.github.io/siraj-reborn/"><img src="https://img.shields.io/badge/Static_Preview-GitHub_Pages-0084FF?style=for-the-badge&logo=githubpages&logoColor=white" alt="Static UI Preview" /></a>
   <a href="https://github.com/Moryjin/siraj-reborn/releases/latest"><img src="https://img.shields.io/badge/Release-v1.1.0-EC4899?style=for-the-badge&logo=android&logoColor=white" alt="Release v1.1.0" /></a>
   <a href="https://github.com/Moryjin/siraj-reborn/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Moryjin/siraj-reborn/ci.yml?branch=main&style=for-the-badge&label=Kotlin%20CI&color=22C55E" alt="CI Status" /></a>
   <img src="https://img.shields.io/badge/Kotlin-2.1.20-7C3AED?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin" />
-  <img src="https://img.shields.io/badge/Siraj_Sync-100%25_Compatible-22C55E?style=for-the-badge" alt="Siraj Sync" />
+  <img src="https://img.shields.io/badge/Siraj_Schema-v6.1.0_Shared-22C55E?style=for-the-badge" alt="Shared Siraj v6.1.0 Schema" />
+  <img src="https://img.shields.io/badge/Crypto-Tink_Primitives_(In_Hardening)-D97706?style=for-the-badge" alt="Tink Primitives In Hardening" />
 </p>
 
 <p>
   <a href="README.md"><strong>اقرأ بالعربية</strong></a> ·
-  <a href="https://moryjin.github.io/siraj-reborn/"><strong>Interactive Live Playground</strong></a> ·
-  <a href="https://github.com/Moryjin/siraj-reborn/releases/latest"><strong>Download APK / AAB</strong></a> ·
-  <a href="https://github.com/Moryjin/siraj"><strong>Sister App: Siraj</strong></a>
+  <a href="https://moryjin.github.io/siraj-reborn/"><strong>Static UI Preview (No Server)</strong></a> ·
+  <a href="https://github.com/Moryjin/siraj-reborn/releases/latest"><strong>Releases (v1.1.0 APK / AAB)</strong></a> ·
+  <a href="https://github.com/Moryjin/siraj"><strong>Sister App: Siraj v6.1.0</strong></a>
 </p>
 
 <br />
 
-<img src="docs/images/siraj-reborn-hero-banner.png" alt="Siraj Reborn Hero Banner" width="100%" />
+<img src="docs/images/siraj-reborn-hero-banner.png" alt="Siraj Reborn v1.1.0 Hero Banner" width="100%" />
 
 </div>
 
@@ -31,40 +32,41 @@
 
 <p align="center"><img src="docs/images/divider-pulse.svg" alt="" width="100%" /></p>
 
-## 100% Live Interoperability with `Siraj` + Complete Messenger Experience
+## Honest Scope, Compatibility & Security Boundaries (`v1.1.0`)
 
-**Siraj Reborn (`com.moryjin.sirajreborn`)** installs cleanly side-by-side with **Siraj (`com.app.sirajmessenger`)**, shares the exact same **Supabase Realtime backend, Google Tink E2EE (`X25519 + Ed25519 + AES-256-GCM`), WebRTC Audio/Video Calls, and Wi-Fi LAN / Bluetooth offline mesh**, and layers a full **Facebook Messenger-grade** interactive experience on top via backward-compatible `RebornWireCodec`:
+**Siraj Reborn (`com.moryjin.sirajreborn`)** installs side-by-side with **Siraj (`com.app.sirajmessenger`)** and connects to the same configurable Supabase schema (`0001..0009` + additive hardening migration `0011`). Important verified limitations:
 
-- **Active Now & 24h Floating Thought Bubble Notes** rail above Chats with emerald presence indicators.
-- **8 Per-Chat Live Gradient Themes** (`Electric Cobalt`, `Aurora Violet`, `Sunset Rose`, `Emerald Glass`, `Obsidian Gold`, `Cyber Cyan`, `Crimson Velvet`, `Classic Ink`), custom **Peer Nicknames**, and customizable **Quick Reaction Emoji** (tap to send, long-press for a giant `52sp` burst).
-- **Interactive Message Effects**: tap-to-unwrap **Gift Wrap 🎁**, tap-to-reveal **Spoiler Blur 🕶️**, plus **Fire / Hearts / Confetti** bursts — all gracefully readable on legacy `Siraj v6.1.0` clients.
-- **Interactive In-Chat Polls** with live deduplicated vote counts and animated percentage bars.
-- **Vanish Mode** (pitch-black auto-purging chat on exit) paired directly with the **100 Sarcastic Anti-Screenshot Roasts Engine** (`FLAG_SECURE` + attempt `>3` randomized roasts).
-- **Seen Peer Avatar Dot** beneath the latest read outgoing message, **`1x / 1.5x / 2x` Voice Playback Speed**, and **Android Floating Chat Bubbles API** (`NotificationCompat.BubbleMetadata`).
-- **True 1:1 Facebook Messenger Layout (`v1.1.0`)**: Slide-in Navigation Drawer (`☰`), borderless edge-to-edge chat rows, dedicated 4-tab Messenger bar (`Chats`, `2-Column Visual Stories Grid`, `Dedicated Calls Tab`, `Active People`), grouped live-gradient outgoing bubbles with 28dp peer group-tail avatars, authentic single-row composer, and `ⓘ` Messenger Chat Info Hub.
-- **10 Everyday Power Features (`v1.1.0`)**: Auto-dispatched **Scheduled Messages**, **Message Reminders** with local notifications, **View-Once Secret Messages (`1️⃣`)**, **24 Stickers + Custom Quick Replies (`/`)**, **Interactive Location Pins & Contact Cards**, **Shared Media/Links/Saved Hub**, **Chat Insights & 1-Tap Cache Cleaner**, **100% Offline Chat Catch-Up Summary**, plus **Pin/Archive Chat Folders**.
+- **`View-Once` & `Vanish Mode` Are Local-Only Display Hiding (NOT Server/Peer Deletion):** Both are encoded via unversioned Arabic-prefixed text in `RebornWireCodec` without `expires_at` or cloud deletion. Messages remain stored in `Supabase`, remain visible as plain prefixed text in `Siraj v6.1.0`, and remain in the recipient's local `Room` database. Do not rely on them for ephemeral secrecy.
+- **Scheduled Messages & Reminders:** Currently dispatched by an in-memory `SirajViewModel` coroutine loop (`delay(10_000L)`) **only while the app process is open** — they do not run when the app is closed or suspended under Android `12+` Doze mode (planned migration to `WorkManager`).
+- **Shared Security & Calling Boundaries (Same as `Siraj v6.1.0`):** Uses `Google Tink 1.15.0` primitives for 1:1 chats when a peer bundle is fetched, but currently silently falls back to plaintext on failure, sends edited messages in plaintext, has no `Double Ratchet` or `SQLCipher`, uploads `siraj-media` attachment bytes unencrypted, and runs audio-only `WebRTC` (no `VideoTrack`, no background/killed-app ringing, unsigned signaling DTLS fingerprints).
+- **Optional Migration `0010` & Hardening Migration `0011`:** [`0010_siraj_reborn_messenger.sql`](supabase/migrations/0010_siraj_reborn_messenger.sql) is additive and currently **not wired into `SirajCloudClient`** (themes, nicknames, and bubble notes are stored locally on-device). Additive hardening migration [`0011_security_rls_hardening.sql`](supabase/migrations/0011_security_rls_hardening.sql) (with rollback script and [`docs/RLS_TEST_MATRIX_0011.md`](docs/RLS_TEST_MATRIX_0011.md)) is prepared for staging verification.
+- **Screenshot Protection & 100 Roasts:** `ScreenCaptureCallback` works on **Android 14+ only** and shows **one random local banner** from a 100-item list after `>3` attempts — it never sends messages to the peer over Supabase.
+- **Static Showcase Site (`website/index.html`):** The phone demo on GitHub Pages is a **static local JavaScript simulation** and does not connect to any live backend.
+
+## Features Implemented in `v1.1.0`
+
+- **Messenger-Style Layout**: Slide-in Navigation Drawer, 4 tabs (`Chats`, `Stories`, `Calls`, `People`), per-chat local gradient themes (`8`), local peer nicknames, customizable quick-reaction emoji, and Chat Info sheet.
+- **`RebornWireCodec` Text Widgets**: Gift Wrap, Spoiler, Fire/Hearts/Confetti tags, Giant Emoji, In-Chat Polls (note: group poll tally currently deduplicates only two voter buckets `__me__` vs `__peer__`), 24 Stickers, Location Pins, and Contact Cards — rendered as readable Arabic text on `Siraj v6.1.0`.
+- **Local Productivity Tools**: Quick reply templates (`/`), Shared Media/Links/Saved hub, local Chat Insights & cache cleaner, offline local Catch-Up summary, pin/archive folders, `1x / 1.5x / 2x` voice playback speed, and Android `11+` Floating Chat Bubbles API.
 
 <p align="center"><img src="docs/images/divider-pulse.svg" alt="" width="100%" /></p>
 
 <div align="center">
 
-## Four-Screen Showcase
+## Four-Screen Showcase (`v1.1.0`)
 
-<img src="docs/images/siraj-reborn-screens-showcase.png" alt="Siraj Reborn Showcase" width="100%" />
+<img src="docs/images/siraj-reborn-screens-showcase.png" alt="Siraj Reborn v1.1.0 Showcase" width="100%" />
 
 </div>
 
 <p align="center"><img src="docs/images/divider-pulse.svg" alt="" width="100%" /></p>
 
-## Build & Verify
+## Build & Verify (`JDK 17` + `Android SDK 35`)
 
 ```bash
-# Run multi-module unit tests (including RebornWireCodec, Tink E2EE & 100 Screenshot Roasts)
 ./gradlew :core:model:test :core:common:test :core:security:testDebugUnitTest :core:database:testDebugUnitTest :app:testDebugUnitTest
-
-# Build Release APK and Google Play AAB
 ./gradlew :app:assembleRelease :app:bundleRelease
 ```
 
-- **Latest Release (`v1.0.0`)**: Download `siraj-reborn-v1.0.0-kotlin.apk` and `siraj-reborn-v1.0.0-play.aab` with verified `SHA-256` checksums on the [Releases Page](https://github.com/Moryjin/siraj-reborn/releases/latest).
-- **License**: Released under the [MIT License](LICENSE).
+- **Latest Release (`v1.1.0`)**: Download `siraj-reborn-v1.1.0-kotlin.apk` or `siraj-reborn-v1.1.0-play.aab` from the [Releases Page](https://github.com/Moryjin/siraj-reborn/releases/latest).
+- **License & Privacy**: Released under the [MIT License](LICENSE). Zero ads, zero analytics SDKs, and zero `Google Play Services` / `Firebase` dependencies.
