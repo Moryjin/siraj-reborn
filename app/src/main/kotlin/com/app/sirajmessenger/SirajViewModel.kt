@@ -16,6 +16,7 @@ import com.app.sirajmessenger.data.calls.SirajCallEngine
 import com.app.sirajmessenger.data.cloud.CloudAuthResult
 import com.app.sirajmessenger.data.cloud.GlobalRealtimeEvent
 import com.app.sirajmessenger.data.cloud.RealtimeConversationEvent
+import com.app.sirajmessenger.data.cloud.RebornSchedulerWorker
 import com.app.sirajmessenger.data.cloud.SirajCloudClient
 import com.app.sirajmessenger.data.cloud.SirajOutboxWorker
 import com.app.sirajmessenger.data.security.ScreenshotRoastEvent
@@ -161,8 +162,6 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
     private val _consumedViewOnceIds = MutableStateFlow(storage.loadConsumedViewOnceIds())
     val consumedViewOnceIds: StateFlow<Set<String>> = _consumedViewOnceIds.asStateFlow()
 
-    private val notifiedReminderIds = java.util.Collections.synchronizedSet(HashSet<String>())
-
     private val _aiMessages = MutableStateFlow<List<AiChatMessage>>(emptyList())
     val aiMessages: StateFlow<List<AiChatMessage>> = _aiMessages.asStateFlow()
 
@@ -185,42 +184,18 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
                 startGlobalCloudAutoSync()
                 publishLocalE2eeBundle()
             }
-            startPowerSchedulerLoop()
+            syncWorkManagerScheduler()
         }
     }
 
-    private fun startPowerSchedulerLoop() {
-        viewModelScope.launch {
-            while (true) {
-                kotlinx.coroutines.delay(10_000L)
-                val now = System.currentTimeMillis()
-                // 1. Dispatch due scheduled messages automatically
-                val dueMsgs = _scheduledMessages.value.filter { it.scheduledForMs <= now }
-                if (dueMsgs.isNotEmpty()) {
-                    val remaining = _scheduledMessages.value.filterNot { it.scheduledForMs <= now }
-                    _scheduledMessages.value = remaining
-                    storage.saveScheduledMessages(remaining)
-                    dueMsgs.forEach { item ->
-                        if (item.effect != RebornMessageEffect.NONE) {
-                            sendEffectMessage(item.chatId, item.text, item.effect)
-                        } else {
-                            sendMessage(item.chatId, item.text)
-                        }
-                    }
-                }
-                // 2. Fire local Android notifications for due message reminders
-                val dueReminders = _reminders.value.filter { !it.dismissed && it.remindAtMs <= now && it.id !in notifiedReminderIds }
-                dueReminders.forEach { rem ->
-                    notifiedReminderIds.add(rem.id)
-                    RebornBubbleHelper.postReminderNotification(
-                        context = getApplication(),
-                        reminderId = rem.id,
-                        chatId = rem.chatId,
-                        chatName = rem.chatName,
-                        previewText = rem.previewText,
-                    )
-                }
-            }
+    private fun syncWorkManagerScheduler() {
+        val nextMsgAt = _scheduledMessages.value.minOfOrNull { it.scheduledForMs }
+        val nextRemAt = _reminders.value.filterNot { it.dismissed }.minOfOrNull { it.remindAtMs }
+        val nextTrigger = listOfNotNull(nextMsgAt, nextRemAt).minOrNull()
+        if (nextTrigger != null) {
+            RebornSchedulerWorker.scheduleNext(getApplication(), nextTrigger)
+        } else {
+            RebornSchedulerWorker.cancelAll(getApplication())
         }
     }
 
@@ -286,6 +261,9 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun onAppResumed() {
+        _scheduledMessages.value = storage.loadScheduledMessages()
+        _reminders.value = storage.loadReminders()
+        syncWorkManagerScheduler()
         if (_cloudSignedIn.value && storage.loadCloudSession() != null) {
             startGlobalCloudAutoSync()
         }
@@ -1028,7 +1006,8 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun voteInPoll(chatId: String, pollId: String, optionIndex: Int, optionLabel: String) {
-        val encoded = RebornWireCodec.encodePollVote(pollId, optionIndex, optionLabel)
+        val myHandle = _state.value.profile.sirajId
+        val encoded = RebornWireCodec.encodePollVote(pollId, optionIndex, optionLabel, voterHandle = myHandle)
         sendMessage(chatId, encoded)
     }
 
@@ -1071,6 +1050,7 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
         val next = (_scheduledMessages.value + item).sortedBy { it.scheduledForMs }
         _scheduledMessages.value = next
         storage.saveScheduledMessages(next)
+        syncWorkManagerScheduler()
     }
 
     fun sendScheduledNow(id: String) {
@@ -1087,6 +1067,7 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
         val next = _scheduledMessages.value.filterNot { it.id == id }
         _scheduledMessages.value = next
         storage.saveScheduledMessages(next)
+        syncWorkManagerScheduler()
     }
 
     fun addMessageReminder(chatId: String, messageId: String, previewText: String, delayMinutes: Int) {
@@ -1103,12 +1084,14 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
         val next = (_reminders.value + item).sortedBy { it.remindAtMs }
         _reminders.value = next
         storage.saveReminders(next)
+        syncWorkManagerScheduler()
     }
 
     fun dismissReminder(id: String) {
         val next = _reminders.value.filterNot { it.id == id }
         _reminders.value = next
         storage.saveReminders(next)
+        syncWorkManagerScheduler()
     }
 
     fun addQuickReplyTemplate(shortcut: String, text: String) {

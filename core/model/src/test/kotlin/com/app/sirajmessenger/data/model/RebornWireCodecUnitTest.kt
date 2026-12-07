@@ -63,6 +63,38 @@ class RebornWireCodecUnitTest {
     }
 
     @Test
+    fun groupPollTalliesMultipleDistinctVotersAndDeduplicatesChanges() {
+        val wire = RebornWireCodec.encodePoll(
+            pollId = "grp7",
+            question = "أفضل وقت؟",
+            options = listOf("صباحاً", "مساءً", "ليلاً"),
+        )
+        val poll = (RebornWireCodec.parse(wire) as ParsedRebornMessage.Poll).poll
+        val msgs = listOf(
+            ChatMessage(id = "m1", fromMe = true, text = RebornWireCodec.encodePollVote("grp7", 0, "صباحاً", "@me"), createdAtLabel = "10:00"),
+            ChatMessage(id = "m2", fromMe = false, text = RebornWireCodec.encodePollVote("grp7", 0, "صباحاً", "@ali"), createdAtLabel = "10:01"),
+            // @ali switches vote from 0 -> 1
+            ChatMessage(id = "m3", fromMe = false, text = RebornWireCodec.encodePollVote("grp7", 1, "مساءً", "@ali"), createdAtLabel = "10:02"),
+            ChatMessage(id = "m4", fromMe = false, text = RebornWireCodec.encodePollVote("grp7", 2, "ليلاً", "@sara"), createdAtLabel = "10:03"),
+        )
+        val tally = RebornWireCodec.computePollTally(msgs, poll)
+        assertEquals(3, tally.totalVotes)
+        assertEquals(listOf(1, 1, 1), tally.countsByOption)
+        assertEquals(0, tally.myVotedIndex)
+    }
+
+    @Test
+    fun additiveWireVersionDefaultsToOneAndParsesFutureTags() {
+        assertEquals(1, RebornWireCodec.WIRE_VERSION)
+        val v1Gift = RebornWireCodec.encodeEffect("هدية", RebornMessageEffect.GIFT_WRAP)
+        assertEquals(1, RebornWireCodec.parseVersion(v1Gift))
+        val v2Gift = "[v2] $v1Gift"
+        assertEquals(2, RebornWireCodec.parseVersion(v2Gift))
+        val parsed = RebornWireCodec.parse(v2Gift) as ParsedRebornMessage.Effect
+        assertEquals("هدية", parsed.text)
+    }
+
+    @Test
     fun chatThemeCatalogHasEightDistinctThemes() {
         assertEquals(8, RebornChatTheme.entries.size)
         assertEquals(8, RebornChatTheme.entries.map { it.id }.toSet().size)

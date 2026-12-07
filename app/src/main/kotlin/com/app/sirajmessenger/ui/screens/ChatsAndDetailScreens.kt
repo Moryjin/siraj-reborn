@@ -1514,8 +1514,24 @@ fun ChatDetailScreen(
                         SirajStatusBanner(message = "الطرف الآخر (${chat.handle}) لم ينشر حزمة مفاتيح E2EE بعد.")
                         Text("بصمة جهازك: ${vm.localIdentityShortFingerprint()}", fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall, color = palette.muted)
                     } else {
+                        if (info.keyChangedWarning) {
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = palette.danger.copy(alpha = 0.14f),
+                                border = BorderStroke(1.dp, palette.danger.copy(alpha = 0.6f)),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(
+                                    text = "⚠️ تحذير أمني: تغيّر مفتاح الهوية الخاص بـ ${info.peerHandle} منذ آخر تحقق! تأكد من تطابق رقم الأمان مع الطرف الآخر عبر قناة مستقلة قبل إرسال معلومات حساسة.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = palette.danger,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.padding(12.dp),
+                                )
+                            }
+                        }
                         SirajQrShareCard(
-                            value = "siraj://safety?id=${info.peerHandle}&sn=${info.formatted60Digits}",
+                            value = info.qrPayload,
                             title = "QR رقم الأمان",
                             subtitle = info.peerHandle,
                             shareMessage = "رقم الأمان للتحقق (E2EE) مع ${info.peerHandle}: ${info.formatted60Digits}",

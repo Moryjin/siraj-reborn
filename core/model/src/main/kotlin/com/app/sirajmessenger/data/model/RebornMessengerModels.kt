@@ -65,6 +65,7 @@ data class RebornPollVote(
     val pollId: String,
     val optionIndex: Int,
     val label: String,
+    val voterHandle: String = "",
 )
 
 data class RebornPollTally(
@@ -93,14 +94,23 @@ sealed class ParsedRebornMessage {
  * while Siraj Reborn upgrades them into interactive Messenger widgets (Gift Wrap, Spoiler, Vanish, Polls, Giant Emoji).
  */
 object RebornWireCodec {
+    /** Additive wire format version for future backward-compatible extensions. */
+    const val WIRE_VERSION: Int = 1
+    private val VERSION_TAG_REGEX = Regex("""^\[v(\d+)]\s+(.+)$""")
     private const val VANISH_PREFIX = "👻 [متلاشية] "
     private const val GIANT_PREFIX = "⚡ [تفاعل] "
     private const val VIEW_ONCE_PREFIX = "1️⃣ [مرة واحدة] "
     private val POLL_REGEX = Regex("""^📊 \[استطلاع\|([A-Za-z0-9_-]{1,40})\]\s+(.+?)\s+\|\|\s+(.+)$""")
-    private val VOTE_REGEX = Regex("""^🗳️ \[تصويت\|([A-Za-z0-9_-]{1,40})\|(\d+)\]\s*(.*)$""")
+    private val VOTE_REGEX = Regex("""^🗳️ \[تصويت\|([A-Za-z0-9_-]{1,40})\|(\d+)(?:\|(@?[A-Za-z0-9_.-]{2,32}))?\]\s*(.*)$""")
     private val STICKER_REGEX = Regex("""^🎨 \[ملصق\|([A-Za-z0-9_-]{2,24})\]\s+(.+?)\s+—\s+(.+)$""")
     private val LOCATION_REGEX = Regex("""^📍 \[موقع\]\s+(.+?)\s+\|\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$""")
     private val CONTACT_REGEX = Regex("""^👤 \[بطاقة صديق\]\s+(.+?)\s+\|\s+(@?[A-Za-z0-9_.-]{2,40})$""")
+
+    /** Returns the additive wire version tag (defaults to 1 for legacy unversioned payloads). */
+    fun parseVersion(rawText: String): Int {
+        val m = VERSION_TAG_REGEX.matchEntire(rawText.trim()) ?: return WIRE_VERSION
+        return m.groupValues[1].toIntOrNull()?.coerceAtLeast(1) ?: WIRE_VERSION
+    }
 
     fun encodeViewOnce(secretText: String): String = "$VIEW_ONCE_PREFIX${secretText.trim()}"
 
@@ -140,14 +150,26 @@ object RebornWireCodec {
         return "📊 [استطلاع|$cleanId] $cleanQ || ${cleanOpts.joinToString(" | ")}"
     }
 
-    fun encodePollVote(pollId: String, optionIndex: Int, optionLabel: String): String {
+    fun encodePollVote(
+        pollId: String,
+        optionIndex: Int,
+        optionLabel: String,
+        voterHandle: String = "",
+    ): String {
         val cleanId = pollId.replace(Regex("[^A-Za-z0-9_-]"), "").take(32)
-        return "🗳️ [تصويت|$cleanId|$optionIndex] صوتت لـ: ${optionLabel.trim()}"
+        val cleanVoter = normalizeSirajHandle(voterHandle)
+        val header = if (cleanVoter.isNotBlank()) {
+            "🗳️ [تصويت|$cleanId|$optionIndex|$cleanVoter]"
+        } else {
+            "🗳️ [تصويت|$cleanId|$optionIndex]"
+        }
+        return "$header صوتت لـ: ${optionLabel.trim()}"
     }
 
     fun parse(rawText: String): ParsedRebornMessage {
-        val trimmed = rawText.trim()
-        if (trimmed.isEmpty()) return ParsedRebornMessage.Plain("")
+        val stripped = rawText.trim()
+        if (stripped.isEmpty()) return ParsedRebornMessage.Plain("")
+        val trimmed = VERSION_TAG_REGEX.matchEntire(stripped)?.groupValues?.get(2)?.trim() ?: stripped
 
         POLL_REGEX.matchEntire(trimmed)?.let { m ->
             val opts = m.groupValues[3].split("|").map { it.trim() }.filter { it.isNotBlank() }
@@ -169,7 +191,8 @@ object RebornWireCodec {
                     RebornPollVote(
                         pollId = m.groupValues[1],
                         optionIndex = idx,
-                        label = m.groupValues[3].trim(),
+                        label = m.groupValues[4].trim(),
+                        voterHandle = normalizeSirajHandle(m.groupValues[3]),
                     ),
                 )
             }
@@ -235,16 +258,20 @@ object RebornWireCodec {
         messages: List<ChatMessage>,
         poll: RebornPollData,
     ): RebornPollTally {
-        // Deduplicate by voter identity: latest vote from each side ("me" vs peer senderKey) wins.
+        // H-04 fix: Deduplicate by true voter identity (me vs embedded voterHandle vs legacy msg id)
+        // so group polls accurately count more than two participants.
         val votesByVoter = linkedMapOf<String, Int>()
         messages.forEach { msg ->
             val parsed = parse(msg.text)
             if (parsed is ParsedRebornMessage.PollVote && parsed.vote.pollId == poll.pollId) {
                 val idx = parsed.vote.optionIndex
                 if (idx in poll.options.indices) {
-                    val voterKey = if (msg.fromMe) "__me__" else "peer_${msg.id.take(6)}"
-                    val stableKey = if (msg.fromMe) "__me__" else "__peer__"
-                    votesByVoter[stableKey.ifBlank { voterKey }] = idx
+                    val voterKey = when {
+                        msg.fromMe -> "__me__"
+                        parsed.vote.voterHandle.isNotBlank() -> "peer:${parsed.vote.voterHandle}"
+                        else -> "legacy:${msg.id}"
+                    }
+                    votesByVoter[voterKey] = idx
                 }
             }
         }

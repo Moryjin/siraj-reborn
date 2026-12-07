@@ -317,8 +317,13 @@ fun RebornScheduleAndShareSheet(
                 0 -> {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(Icons.Rounded.Schedule, contentDescription = null, tint = theme.accentColor())
-                        Text("جدولة رسالة تلقائية", style = MaterialTheme.typography.titleLarge, color = palette.text)
+                        Text("جدولة رسالة عبر WorkManager", style = MaterialTheme.typography.titleLarge, color = palette.text)
                     }
+                    Text(
+                        "تُنفَّذ في الخلفية عبر Android WorkManager حتى بعد إغلاق التطبيق (التوقيت تقريبي تحت وضع توفير الطاقة Doze).",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = palette.muted,
+                    )
                     OutlinedTextField(
                         value = schedText,
                         onValueChange = { schedText = it },
