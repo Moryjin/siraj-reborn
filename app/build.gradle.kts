@@ -13,8 +13,8 @@ android {
         applicationId = "com.moryjin.sirajreborn"
         minSdk = 24
         targetSdk = 35
-        versionCode = 10201
-        versionName = "1.2.1"
+        versionCode = 10300
+        versionName = "1.3.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk {

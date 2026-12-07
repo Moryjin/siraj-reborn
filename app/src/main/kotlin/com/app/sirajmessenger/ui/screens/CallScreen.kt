@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.CallEnd
+import androidx.compose.material.icons.rounded.Cameraswitch
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.MicOff
 import androidx.compose.material.icons.rounded.Videocam
@@ -30,15 +31,20 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import org.webrtc.RendererCommon
+import org.webrtc.SurfaceViewRenderer
 import com.app.sirajmessenger.SirajViewModel
 import com.app.sirajmessenger.data.calls.CallPhase
 import com.app.sirajmessenger.data.calls.IncomingCallOffer
@@ -66,10 +72,46 @@ fun CallScreen(
     val palette = LocalSirajPalette.current
     val call by vm.activeCallState.collectAsState()
 
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(palette.nightCard),
+    ) {
+        if (call.callType == CallType.VIDEO && call.remoteVideoActive) {
+            SirajVideoSurfaceView(
+                engine = vm.callEngine,
+                isLocal = false,
+                modifier = Modifier.fillMaxSize(),
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.28f)),
+            )
+        }
+
+        if (call.callType == CallType.VIDEO && call.cameraEnabled) {
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                border = BorderStroke(1.5.dp, palette.primary.copy(alpha = 0.7f)),
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .statusBarsPadding()
+                    .padding(top = 72.dp, end = 16.dp)
+                    .size(width = 108.dp, height = 148.dp)
+                    .clip(RoundedCornerShape(18.dp)),
+            ) {
+                SirajVideoSurfaceView(
+                    engine = vm.callEngine,
+                    isLocal = true,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(palette.nightCard)
             .statusBarsPadding()
             .navigationBarsPadding()
             .padding(24.dp),
@@ -164,6 +206,14 @@ fun CallScreen(
                         active = !call.cameraEnabled,
                         onClick = { vm.callEngine.toggleCamera() },
                     )
+                    if (call.cameraEnabled) {
+                        CallControlTile(
+                            icon = Icons.Rounded.Cameraswitch,
+                            label = "تبديل",
+                            active = false,
+                            onClick = { vm.callEngine.switchCamera() },
+                        )
+                    }
                 }
             }
 
@@ -183,6 +233,42 @@ fun CallScreen(
             Spacer(Modifier.height(4.dp))
         }
     }
+    }
+}
+
+@Composable
+private fun SirajVideoSurfaceView(
+    engine: SirajCallEngine,
+    isLocal: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    DisposableEffect(isLocal) {
+        onDispose {
+            if (isLocal) engine.attachLocalVideoSink(null) else engine.attachRemoteVideoSink(null)
+        }
+    }
+    AndroidView(
+        modifier = modifier,
+        factory = { ctx ->
+            SurfaceViewRenderer(ctx).apply {
+                val egl = engine.eglContext()
+                if (egl != null) {
+                    runCatching {
+                        init(egl, null)
+                        setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FILL)
+                        setEnableHardwareScaler(true)
+                        setMirror(isLocal)
+                        setZOrderMediaOverlay(isLocal)
+                    }
+                }
+                if (isLocal) engine.attachLocalVideoSink(this) else engine.attachRemoteVideoSink(this)
+            }
+        },
+        onRelease = { view ->
+            if (isLocal) engine.attachLocalVideoSink(null) else engine.attachRemoteVideoSink(null)
+            runCatching { view.release() }
+        },
+    )
 }
 
 @Composable

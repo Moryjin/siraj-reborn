@@ -1,13 +1,13 @@
 <div align="center">
 
-<img src="website/assets/icon.png" alt="Siraj Reborn v1.2.1 Icon" width="112" height="112" />
+<img src="website/assets/icon.png" alt="Siraj Reborn v1.3.0 Icon" width="112" height="112" />
 
-<h1>Siraj Reborn — سراج ريبورن (<code>v1.2.1</code>)</h1>
+<h1>Siraj Reborn — سراج ريبورن (<code>v1.3.0</code>)</h1>
 
 <p><strong>واجهة مراسلة عربية بنمط مسنجر («Electric Pulse Messenger») بانتقالات شاشة سلسة تدعم RTL وتجربة مستخدم صافية، مبنية بـ <code>Kotlin 2.1.20</code> و<code>Jetpack Compose</code> ومتكاملة مع <a href="https://github.com/Moryjin/siraj">Siraj v6.2.1</a></strong></p>
 
 <p>
-  <a href="https://github.com/Moryjin/siraj-reborn/releases/latest"><img src="https://img.shields.io/badge/Download_APK-v1.2.1-0084FF?style=for-the-badge&logo=android&logoColor=white" alt="Download APK v1.2.1" /></a>
+  <a href="https://github.com/Moryjin/siraj-reborn/releases/latest"><img src="https://img.shields.io/badge/Download_APK-v1.3.0-0084FF?style=for-the-badge&logo=android&logoColor=white" alt="Download APK v1.3.0" /></a>
   <a href="https://moryjin.github.io/siraj-reborn/"><img src="https://img.shields.io/badge/Website-Live_Preview-7C3AED?style=for-the-badge&logo=githubpages&logoColor=white" alt="Static UI Preview" /></a>
   <a href="https://github.com/Moryjin/siraj-reborn/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Moryjin/siraj-reborn/ci.yml?branch=main&style=for-the-badge&label=Kotlin%20CI&color=22C55E" alt="CI Status" /></a>
   <img src="https://img.shields.io/badge/Kotlin-2.1.20-7C3AED?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin" />
@@ -16,7 +16,7 @@
 </p>
 
 <p>
-  <a href="https://github.com/Moryjin/siraj-reborn/releases/latest"><strong>تحميل الإصدار v1.2.1 (APK / AAB)</strong></a> ·
+  <a href="https://github.com/Moryjin/siraj-reborn/releases/latest"><strong>تحميل الإصدار v1.3.0 (APK / AAB)</strong></a> ·
   <a href="https://moryjin.github.io/siraj-reborn/"><strong>الموقع التعريفي</strong></a> ·
   <a href="README_EN.md"><strong>English README</strong></a> ·
   <a href="https://github.com/Moryjin/siraj"><strong>المشروع الشقيق Siraj</strong></a>

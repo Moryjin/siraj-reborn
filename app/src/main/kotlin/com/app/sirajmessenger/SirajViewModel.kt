@@ -18,6 +18,7 @@ import com.app.sirajmessenger.data.cloud.CloudAuthResult
 import com.app.sirajmessenger.data.cloud.GlobalRealtimeEvent
 import com.app.sirajmessenger.data.cloud.RealtimeConversationEvent
 import com.app.sirajmessenger.data.cloud.RebornSchedulerWorker
+import com.app.sirajmessenger.data.cloud.RebornSocialSyncClient
 import com.app.sirajmessenger.data.cloud.SirajCloudClient
 import com.app.sirajmessenger.data.cloud.SirajOutboxWorker
 import com.app.sirajmessenger.data.security.ScreenshotRoastEvent
@@ -91,6 +92,7 @@ import java.util.Locale
 class SirajViewModel(application: Application) : AndroidViewModel(application) {
     val storage = SirajStorage(application)
     val cloud = SirajCloudClient(storage)
+    val rebornSocialSync = RebornSocialSyncClient(cloud)
     val lanEngine = LanRoomEngine(application)
     val bluetoothEngine = BluetoothRoomEngine(application)
     val mediaEngine = SirajMediaEngine(application)
@@ -958,6 +960,10 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
         val nextMap = _chatCustomizations.value.toMutableMap().apply { put(chatId, updated) }
         _chatCustomizations.value = nextMap
         storage.saveRebornCustomizations(nextMap)
+        val updatedCustom = nextMap[chatId]
+        if (_cloudSignedIn.value && updatedCustom != null) {
+            viewModelScope.launch { rebornSocialSync.upsertChatCustomization(chatId, updatedCustom) }
+        }
     }
 
     fun setChatTheme(chatId: String, theme: RebornChatTheme) =
@@ -1013,6 +1019,9 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
             .sortedByDescending { it.createdAtMs }
         _bubbleNotes.value = next
         storage.saveBubbleNotes(next)
+        if (_cloudSignedIn.value) {
+            viewModelScope.launch { rebornSocialSync.publishBubbleNote(clean, moodEmoji) }
+        }
     }
 
     fun clearMyBubbleNote() {
@@ -1020,6 +1029,9 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
         val next = _bubbleNotes.value.filterNot { it.authorHandle == handle }
         _bubbleNotes.value = next
         storage.saveBubbleNotes(next)
+        if (_cloudSignedIn.value) {
+            viewModelScope.launch { rebornSocialSync.clearMyBubbleNotes() }
+        }
     }
 
     fun sendEffectMessage(
@@ -1766,6 +1778,23 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val remotePosts = runCatching { cloud.fetchCloudSocialPosts() }.getOrDefault(emptyList())
             val remoteStories = runCatching { cloud.fetchCloudStories() }.getOrDefault(emptyList())
+            val remoteCustomizations = runCatching { rebornSocialSync.fetchMyChatCustomizations() }.getOrDefault(emptyMap())
+            val remoteBubbleNotes = runCatching { rebornSocialSync.fetchActiveBubbleNotes() }.getOrDefault(emptyList())
+            if (remoteCustomizations.isNotEmpty()) {
+                val mergedCustom = _chatCustomizations.value + remoteCustomizations
+                _chatCustomizations.value = mergedCustom
+                storage.saveRebornCustomizations(mergedCustom)
+            }
+            if (remoteBubbleNotes.isNotEmpty()) {
+                val nowTs = System.currentTimeMillis()
+                val byHandle = (_bubbleNotes.value + remoteBubbleNotes)
+                    .filter { it.expiresAtMs > nowTs }
+                    .associateBy { it.authorHandle }
+                    .values
+                    .sortedByDescending { it.createdAtMs }
+                _bubbleNotes.value = byHandle
+                storage.saveBubbleNotes(byHandle)
+            }
             val now = System.currentTimeMillis()
             updateAndPersist { s ->
                 val localById = s.posts.associateBy { it.id }

@@ -1,5 +1,8 @@
 package com.app.sirajmessenger.ui.screens
 
+import android.content.Intent
+import android.os.Build
+import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -422,12 +425,22 @@ fun RebornChatCustomizationSheet(
                 Button(
                     onClick = {
                         val launched = onOpenChatBubble()
-                        Toast.makeText(
-                            context,
-                            if (launched) "تم إرسال فقاعة الدردشة العائمة (Chat Bubble)!" else "فعّل أذونات الإشعارات والفقاعات من إعدادات أندرويد",
-                            Toast.LENGTH_SHORT,
-                        ).show()
-                        onDismiss()
+                        if (launched) {
+                            Toast.makeText(context, "تم فتح فقاعة المحادثة العائمة", Toast.LENGTH_SHORT).show()
+                            onDismiss()
+                        } else {
+                            Toast.makeText(context, "فعّل إذن الفقاعات للتطبيق من شاشة الإعدادات", Toast.LENGTH_LONG).show()
+                            val settingsIntent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                                Intent(Settings.ACTION_APP_NOTIFICATION_BUBBLE_SETTINGS).apply {
+                                    putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                                }
+                            } else {
+                                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                                    putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                                }
+                            }
+                            runCatching { context.startActivity(settingsIntent) }
+                        }
                     },
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = customization.theme.accentColor()),

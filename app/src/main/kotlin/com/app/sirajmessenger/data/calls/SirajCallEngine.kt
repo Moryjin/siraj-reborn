@@ -1,6 +1,8 @@
 package com.app.sirajmessenger.data.calls
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import android.media.AudioAttributes
 import android.media.AudioDeviceInfo
 import android.media.AudioFocusRequest
@@ -8,6 +10,7 @@ import android.media.AudioManager
 import android.media.Ringtone
 import android.media.RingtoneManager
 import android.os.Build
+import androidx.core.content.ContextCompat
 import com.app.sirajmessenger.core.security.SirajCallSignalingAuth
 import com.app.sirajmessenger.data.cloud.SirajCloudClient
 import com.app.sirajmessenger.data.local.SirajStorage
@@ -42,14 +45,24 @@ import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import org.webrtc.AudioSource
 import org.webrtc.AudioTrack
+import org.webrtc.Camera2Enumerator
+import org.webrtc.CameraVideoCapturer
 import org.webrtc.DataChannel
+import org.webrtc.DefaultVideoDecoderFactory
+import org.webrtc.DefaultVideoEncoderFactory
+import org.webrtc.EglBase
 import org.webrtc.IceCandidate
 import org.webrtc.MediaConstraints
 import org.webrtc.MediaStream
 import org.webrtc.PeerConnection
 import org.webrtc.PeerConnectionFactory
+import org.webrtc.RtpTransceiver
 import org.webrtc.SdpObserver
 import org.webrtc.SessionDescription
+import org.webrtc.SurfaceTextureHelper
+import org.webrtc.VideoSink
+import org.webrtc.VideoSource
+import org.webrtc.VideoTrack
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
 
@@ -99,6 +112,7 @@ data class ActiveCallUiState(
     val muted: Boolean = false,
     val speakerOn: Boolean = false,
     val cameraEnabled: Boolean = false,
+    val remoteVideoActive: Boolean = false,
     val signalVerified: Boolean = false,
     val elapsedSeconds: Int = 0,
     val statusNote: String = "",
@@ -131,10 +145,53 @@ class SirajCallEngine(
     val incomingCall: StateFlow<IncomingCallOffer?> = _incomingCall.asStateFlow()
 
     private var factoryInitialized = false
+    private var eglBase: EglBase? = null
     private var peerConnectionFactory: PeerConnectionFactory? = null
     private var peerConnection: PeerConnection? = null
     private var localAudioSource: AudioSource? = null
     private var localAudioTrack: AudioTrack? = null
+    private var videoCapturer: CameraVideoCapturer? = null
+    private var surfaceTextureHelper: SurfaceTextureHelper? = null
+    private var localVideoSource: VideoSource? = null
+    private var localVideoTrack: VideoTrack? = null
+    private var remoteVideoTrack: VideoTrack? = null
+    private var localVideoSink: VideoSink? = null
+    private var remoteVideoSink: VideoSink? = null
+
+    fun eglContext(): EglBase.Context? = ensureEglBase()?.eglBaseContext
+
+    private fun ensureEglBase(): EglBase? {
+        if (eglBase == null) {
+            eglBase = runCatching { EglBase.create() }.getOrNull()
+        }
+        return eglBase
+    }
+
+    fun attachLocalVideoSink(sink: VideoSink?) {
+        val prev = localVideoSink
+        if (prev != null && prev != sink) {
+            runCatching { localVideoTrack?.removeSink(prev) }
+        }
+        localVideoSink = sink
+        if (sink != null) {
+            runCatching { localVideoTrack?.addSink(sink) }
+        }
+    }
+
+    fun attachRemoteVideoSink(sink: VideoSink?) {
+        val prev = remoteVideoSink
+        if (prev != null && prev != sink) {
+            runCatching { remoteVideoTrack?.removeSink(prev) }
+        }
+        remoteVideoSink = sink
+        if (sink != null) {
+            runCatching { remoteVideoTrack?.addSink(sink) }
+        }
+    }
+
+    fun switchCamera() {
+        runCatching { videoCapturer?.switchCamera(null) }
+    }
 
     private var signalingSocket: WebSocket? = null
     private var signalingJoined = false
@@ -317,25 +374,27 @@ class SirajCallEngine(
         isCurrentCallOutgoing = true
         activeMyName = callerName
         activeMyHandle = callerHandle
+        val wantVideo = callType == CallType.VIDEO && hasCameraPermission()
+        val effectiveType = if (wantVideo) CallType.VIDEO else CallType.AUDIO
         _state.value = ActiveCallUiState(
             phase = CallPhase.DIALING,
             conversationId = conversationId,
             peerName = peerName,
             peerHandle = peerHandle,
-            callType = CallType.AUDIO,
-            speakerOn = callType == CallType.VIDEO,
-            cameraEnabled = false,
+            callType = effectiveType,
+            speakerOn = effectiveType == CallType.VIDEO,
+            cameraEnabled = wantVideo,
             statusNote = "جارٍ الاتصال بـ $peerName…",
         )
-        configureAudioForCall(speaker = callType == CallType.VIDEO)
+        configureAudioForCall(speaker = effectiveType == CallType.VIDEO)
         SirajCallForegroundService.start(appContext, peerName)
 
         scope.launch {
             val myUserId = cloudClient.currentSession()?.userId ?: "local-caller"
             activeMyUserId = myUserId
-            val pc = buildPeerConnection(conversationId, myUserId, callerName, callerHandle, CallType.AUDIO, iceConfig)
+            val pc = buildPeerConnection(conversationId, myUserId, callerName, callerHandle, effectiveType, iceConfig)
             if (pc == null) {
-                _state.update { it.copy(phase = CallPhase.ENDED, error = "تعذر بدء المكالمة الصوتية على هذا الجهاز.") }
+                _state.update { it.copy(phase = CallPhase.ENDED, error = "تعذر بدء المكالمة على هذا الجهاز.") }
                 onFinished(buildLogEntry(CallLogStatus.FAILED))
                 return@launch
             }
@@ -351,7 +410,7 @@ class SirajCallEngine(
 
             val constraints = MediaConstraints().apply {
                 mandatory.add(MediaConstraints.KeyValuePair("OfferToReceiveAudio", "true"))
-                mandatory.add(MediaConstraints.KeyValuePair("OfferToReceiveVideo", if (callType == CallType.VIDEO) "true" else "false"))
+                mandatory.add(MediaConstraints.KeyValuePair("OfferToReceiveVideo", if (effectiveType == CallType.VIDEO) "true" else "false"))
             }
             pc.createOffer(
                 object : SimpleSdpObserver() {
@@ -363,7 +422,7 @@ class SirajCallEngine(
                             senderId = myUserId,
                             callerName = callerName,
                             callerHandle = callerHandle,
-                            callType = CallType.AUDIO,
+                            callType = effectiveType,
                             sdp = desc.description,
                         )
                         sendSignal(conversationId, offerPayload)
@@ -417,14 +476,16 @@ class SirajCallEngine(
         activeMyName = myName
         activeMyHandle = myHandle
 
+        val wantVideo = offer.callType == CallType.VIDEO && hasCameraPermission()
+        val effectiveType = if (offer.callType == CallType.VIDEO) CallType.VIDEO else CallType.AUDIO
         _state.value = ActiveCallUiState(
             phase = CallPhase.NEGOTIATING,
             conversationId = offer.conversationId,
             peerName = offer.callerName,
             peerHandle = offer.callerHandle,
-            callType = CallType.AUDIO,
-            speakerOn = offer.callType == CallType.VIDEO,
-            cameraEnabled = false,
+            callType = effectiveType,
+            speakerOn = effectiveType == CallType.VIDEO,
+            cameraEnabled = wantVideo,
             signalVerified = offer.signalVerified,
             statusNote = if (offer.signalVerified) {
                 "جارٍ قبول المكالمة…"
@@ -432,13 +493,13 @@ class SirajCallEngine(
                 "جارٍ قبول المكالمة (نسخة أقدم لدى الطرف الآخر)…"
             },
         )
-        configureAudioForCall(speaker = offer.callType == CallType.VIDEO)
+        configureAudioForCall(speaker = effectiveType == CallType.VIDEO)
         SirajCallForegroundService.start(appContext, offer.callerName)
 
         scope.launch {
             val myUserId = cloudClient.currentSession()?.userId ?: "local-callee"
             activeMyUserId = myUserId
-            val pc = buildPeerConnection(offer.conversationId, myUserId, myName, myHandle, CallType.AUDIO, iceConfig)
+            val pc = buildPeerConnection(offer.conversationId, myUserId, myName, myHandle, if (wantVideo) CallType.VIDEO else CallType.AUDIO, iceConfig)
             if (pc == null) {
                 _state.update { it.copy(phase = CallPhase.ENDED, error = "تعذر بدء المكالمة للرد.") }
                 onFinished(buildLogEntry(CallLogStatus.FAILED))
@@ -464,7 +525,7 @@ class SirajCallEngine(
                             mandatory.add(
                                 MediaConstraints.KeyValuePair(
                                     "OfferToReceiveVideo",
-                                    if (offer.callType == CallType.VIDEO) "true" else "false",
+                                    if (effectiveType == CallType.VIDEO) "true" else "false",
                                 ),
                             )
                         }
@@ -480,7 +541,7 @@ class SirajCallEngine(
                                             senderId = myUserId,
                                             callerName = myName,
                                             callerHandle = myHandle,
-                                            callType = CallType.AUDIO,
+                                            callType = effectiveType,
                                             sdp = desc.description,
                                         ),
                                     )
@@ -528,7 +589,13 @@ class SirajCallEngine(
             )
             factoryInitialized = true
         }
-        val factory = peerConnectionFactory ?: PeerConnectionFactory.builder().createPeerConnectionFactory().also {
+        val egl = ensureEglBase()
+        val factory = peerConnectionFactory ?: PeerConnectionFactory.builder().apply {
+            if (egl != null) {
+                setVideoEncoderFactory(DefaultVideoEncoderFactory(egl.eglBaseContext, true, true))
+                setVideoDecoderFactory(DefaultVideoDecoderFactory(egl.eglBaseContext))
+            }
+        }.createPeerConnectionFactory().also {
             peerConnectionFactory = it
         }
         val servers = mutableListOf<PeerConnection.IceServer>()
@@ -593,6 +660,12 @@ class SirajCallEngine(
                 override fun onRemoveStream(p0: MediaStream?) = Unit
                 override fun onDataChannel(p0: DataChannel?) = Unit
                 override fun onRenegotiationNeeded() = Unit
+                override fun onTrack(transceiver: RtpTransceiver?) {
+                    val track = transceiver?.receiver?.track() as? VideoTrack ?: return
+                    remoteVideoTrack = track
+                    remoteVideoSink?.let { sink -> runCatching { track.addSink(sink) } }
+                    _state.update { it.copy(remoteVideoActive = true) }
+                }
             },
         ) ?: return@runCatching null
 
@@ -601,6 +674,29 @@ class SirajCallEngine(
         localAudioSource = audioSrc
         localAudioTrack = audioTrack
         pc.addTrack(audioTrack, listOf("siraj_media_stream"))
+
+        if (callType == CallType.VIDEO && hasCameraPermission() && egl != null) {
+            runCatching {
+                val capturer = createCameraCapturer()
+                if (capturer != null) {
+                    val helper = SurfaceTextureHelper.create("SirajCaptureThread", egl.eglBaseContext)
+                    val videoSrc = factory.createVideoSource(capturer.isScreencast)
+                    capturer.initialize(helper, appContext, videoSrc.capturerObserver)
+                    capturer.startCapture(640, 480, 24)
+                    val vTrack = factory.createVideoTrack("siraj_video_0", videoSrc).apply { setEnabled(true) }
+                    localVideoSink?.let { sink -> runCatching { vTrack.addSink(sink) } }
+                    videoCapturer = capturer
+                    surfaceTextureHelper = helper
+                    localVideoSource = videoSrc
+                    localVideoTrack = vTrack
+                    pc.addTrack(vTrack, listOf("siraj_media_stream"))
+                } else {
+                    _state.update { it.copy(cameraEnabled = false) }
+                }
+            }.onFailure {
+                _state.update { it.copy(cameraEnabled = false) }
+            }
+        }
         pc
     }.getOrNull()
 
@@ -802,13 +898,30 @@ class SirajCallEngine(
     }
 
     fun toggleCamera() {
-        // H-02 honesty fix: no VideoTrack exists yet — never display a fake enabled camera state
-        _state.update {
-            it.copy(
-                cameraEnabled = false,
-                statusNote = "المكالمات صوتية فقط حالياً (مسار الفيديو قيد التطوير)",
-            )
+        val track = localVideoTrack
+        if (track == null) {
+            _state.update {
+                it.copy(
+                    cameraEnabled = false,
+                    statusNote = "الكاميرا غير متاحة في هذه المكالمة",
+                )
+            }
+            return
         }
+        val next = !_state.value.cameraEnabled
+        runCatching { track.setEnabled(next) }
+        _state.update { it.copy(cameraEnabled = next) }
+    }
+
+    private fun hasCameraPermission(): Boolean =
+        ContextCompat.checkSelfPermission(appContext, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+
+    private fun createCameraCapturer(): CameraVideoCapturer? {
+        val enumerator = Camera2Enumerator(appContext)
+        val devices = enumerator.deviceNames
+        val front = devices.firstOrNull { enumerator.isFrontFacing(it) }
+        val chosen = front ?: devices.firstOrNull() ?: return null
+        return enumerator.createCapturer(chosen, null)
     }
 
     fun endCall(saveLog: Boolean = true): CallLogEntry? {
@@ -836,6 +949,18 @@ class SirajCallEngine(
         signalingJoined = false
         runCatching { signalingSocket?.close(1000, "Call ended") }
         signalingSocket = null
+        runCatching { localVideoSink?.let { s -> localVideoTrack?.removeSink(s) } }
+        runCatching { remoteVideoSink?.let { s -> remoteVideoTrack?.removeSink(s) } }
+        runCatching { videoCapturer?.stopCapture() }
+        runCatching { videoCapturer?.dispose() }
+        videoCapturer = null
+        runCatching { localVideoTrack?.dispose() }
+        localVideoTrack = null
+        remoteVideoTrack = null
+        runCatching { localVideoSource?.dispose() }
+        localVideoSource = null
+        runCatching { surfaceTextureHelper?.dispose() }
+        surfaceTextureHelper = null
         runCatching { localAudioTrack?.dispose() }
         localAudioTrack = null
         runCatching { localAudioSource?.dispose() }
