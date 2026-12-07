@@ -133,6 +133,74 @@ class SirajE2eeUnitTest {
     }
 
     @Test
+    fun consumedOpkDeletionAndPersistentReplayTrackerPreventReuseAfterRestart() {
+        val alice = SirajE2eeProtocol.generateIdentity(deviceId = "dev-alice")
+        val bob = SirajE2eeProtocol.generateIdentity(deviceId = "dev-bob", oneTimePreKeyCount = 2)
+        val convId = "conv-opk-test"
+        val tracker1 = ReplayWindowTracker()
+
+        val wire = SirajE2eeProtocol.encryptMessage("OPK bound", alice, bob.toPublicBundle(), convId, chainIndex = 0)
+        val result = SirajE2eeProtocol.decryptMessageWithMeta(wire, bob, convId, tracker1)
+        assertEquals("OPK bound", result.plaintext)
+        val consumedId = result.consumedOpkId
+        assertTrue(consumedId != null)
+
+        // Persist replay state across simulated restart
+        val exported = tracker1.exportState()
+        val tracker2 = ReplayWindowTracker().apply { importState(exported) }
+        var replayBlocked = false
+        try {
+            SirajE2eeProtocol.decryptMessage(wire, bob, convId, tracker2)
+        } catch (_: GeneralSecurityException) {
+            replayBlocked = true
+        }
+        assertTrue("Persisted replay tracker must reject replayed envelope after restart", replayBlocked)
+
+        // Delete consumed OPK from Bob's identity: even without replay tracker, decrypt MUST fail
+        val bobAfterConsume = bob.copy(
+            oneTimePreKeyPrivs = bob.oneTimePreKeyPrivs - consumedId!!,
+            oneTimePreKeyPubs = bob.oneTimePreKeyPubs - consumedId,
+        )
+        var opkBlocked = false
+        try {
+            SirajE2eeProtocol.decryptMessage(wire, bobAfterConsume, convId, replayGuard = null)
+        } catch (_: GeneralSecurityException) {
+            opkBlocked = true
+        }
+        assertTrue("Deleted OPK private key must prevent re-decryption", opkBlocked)
+    }
+
+    @Test
+    fun mediaCipherEncryptsBytesAndRejectsTamperedCiphertextOrAad() {
+        val raw = "صورة خاصة مشفّرة قبل الرفع إلى siraj-media".toByteArray(Charsets.UTF_8)
+        val aad = "conv-media-1".toByteArray(Charsets.UTF_8)
+        val blob = SirajMediaCipher.encryptBytes(raw, aad)
+
+        assertFalse(blob.ciphertext.contentEquals(raw))
+        val restored = SirajMediaCipher.decryptBytes(blob.ciphertext, blob.keyB64, blob.sha256B64, aad)
+        assertTrue(raw.contentEquals(restored))
+
+        // Tampered ciphertext must fail SHA-256 integrity check
+        val tampered = blob.ciphertext.copyOf().also { it[0] = (it[0].toInt() xor 0xFF).toByte() }
+        var digestFailed = false
+        try {
+            SirajMediaCipher.decryptBytes(tampered, blob.keyB64, blob.sha256B64, aad)
+        } catch (_: GeneralSecurityException) {
+            digestFailed = true
+        }
+        assertTrue("Tampered encrypted media must be rejected", digestFailed)
+
+        // Wrong conversation AAD must fail AES-GCM auth tag
+        var aadFailed = false
+        try {
+            SirajMediaCipher.decryptBytes(blob.ciphertext, blob.keyB64, blob.sha256B64, "wrong-conv".toByteArray())
+        } catch (_: GeneralSecurityException) {
+            aadFailed = true
+        }
+        assertTrue("Wrong AAD must be rejected by AES-GCM", aadFailed)
+    }
+
+    @Test
     fun lanAeadEncryptsFramesAndRejectsWrongRoomCode() {
         val json = """{"id":"1","sender":"أحمد","text":"رسالة عبر الشبكة المحلية"}"""
         val encrypted = SirajLanAead.encryptFrame("SIRAJ-4821", json)

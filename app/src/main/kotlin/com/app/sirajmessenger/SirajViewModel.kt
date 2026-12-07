@@ -7,6 +7,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.app.sirajmessenger.core.security.ReplayWindowTracker
 import com.app.sirajmessenger.core.security.SirajE2eeProtocol
+import com.app.sirajmessenger.core.security.SirajMediaCipher
 import com.app.sirajmessenger.core.security.SirajSafetyNumber
 import com.app.sirajmessenger.data.ai.SirajAiEngine
 import com.app.sirajmessenger.data.bubbles.RebornBubbleHelper
@@ -126,7 +127,12 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
     val e2eePublished: StateFlow<Boolean> = _e2eePublished.asStateFlow()
 
     private val peerBundleCache = java.util.concurrent.ConcurrentHashMap<String, E2eePublicKeyBundle>()
-    private val e2eeReplayTracker = ReplayWindowTracker()
+    private val e2eeReplayTracker = ReplayWindowTracker(
+        maxTrackedKeys = 2048,
+        onUpdated = { state -> storage.saveReplayWindow(state) },
+    ).apply {
+        importState(storage.loadReplayWindow())
+    }
 
     val pendingOutboxCount: StateFlow<Int> = storage.pendingOutboxCount
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
@@ -472,12 +478,17 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
         } else {
             val localIdentity = storage.getOrCreateE2eeIdentity()
             val plaintext = runCatching {
-                SirajE2eeProtocol.decryptMessage(
+                val res = SirajE2eeProtocol.decryptMessageWithMeta(
                     wirePayload = msg.text,
                     recipientIdentity = localIdentity,
                     conversationId = chatId,
                     replayGuard = e2eeReplayTracker,
                 )
+                // C-04 fix: delete consumed OPK private key immediately after successful decryption
+                res.consumedOpkId?.let { opkId ->
+                    runCatching { storage.consumeE2eeOneTimePreKey(opkId) }
+                }
+                res.plaintext
             }.getOrElse {
                 "🔒 رسالة مشفرة (تعذر فك التشفير على هذا الجهاز)"
             }
@@ -548,31 +559,63 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
         if (isUuid(chatId) && _cloudSignedIn.value) {
             viewModelScope.launch {
                 val localFile = attachment.localPath?.let { java.io.File(it) }
-                val uploadedUrl = if (localFile != null && localFile.exists()) {
-                    runCatching {
-                        cloud.uploadMediaAttachment(chatId, localFile, attachment.mimeType)
-                    }.getOrNull()
+                val isDirectChat = targetChat?.isGroup != true
+                val peerHandle = targetChat?.handle?.let { normalizeSirajHandle(it) }.orEmpty()
+
+                val peerBundle = if (isDirectChat && peerHandle.isNotBlank()) {
+                    resolvePeerBundleForEncrypt(peerHandle)
                 } else null
-                val finalAttachment = attachment.copy(remoteUrl = uploadedUrl)
+
+                // C-01 + C-03 fix: for 1:1 chats, refuse plaintext fallback if peer E2EE bundle is unavailable
+                if (isDirectChat && peerHandle.isNotBlank() && peerBundle == null) {
+                    markMessageFailed(chatId, localId)
+                    return@launch
+                }
+
+                // C-01 fix: encrypt attachment bytes client-side (AES-256-GCM + SHA-256) before uploading to siraj-media
+                var mediaKeyB64: String? = null
+                var mediaSha256B64: String? = null
+                val uploadedUrl = if (localFile != null && localFile.exists()) {
+                    if (isDirectChat && peerBundle != null) {
+                        val encBlob = runCatching {
+                            SirajMediaCipher.encryptBytes(localFile.readBytes(), chatId.toByteArray(Charsets.UTF_8))
+                        }.getOrNull()
+                        if (encBlob == null) {
+                            markMessageFailed(chatId, localId)
+                            return@launch
+                        }
+                        mediaKeyB64 = encBlob.keyB64
+                        mediaSha256B64 = encBlob.sha256B64
+                        val tmpEnc = java.io.File(getApplication<Application>().cacheDir, "enc_${localId}.bin")
+                        try {
+                            tmpEnc.writeBytes(encBlob.ciphertext)
+                            runCatching {
+                                cloud.uploadMediaAttachment(chatId, tmpEnc, "application/octet-stream")
+                            }.getOrNull()
+                        } finally {
+                            tmpEnc.delete()
+                        }
+                    } else {
+                        runCatching {
+                            cloud.uploadMediaAttachment(chatId, localFile, attachment.mimeType)
+                        }.getOrNull()
+                    }
+                } else null
+
+                val finalAttachment = attachment.copy(
+                    remoteUrl = uploadedUrl,
+                    mediaKeyB64 = mediaKeyB64,
+                    mediaSha256B64 = mediaSha256B64,
+                )
                 val rawMediaWire = SirajMediaWireCodec.encode(finalAttachment, caption.trim())
 
-                val peerHandle = targetChat?.handle?.let { normalizeSirajHandle(it) }.orEmpty()
-                val wireBody = if (peerHandle.isNotBlank()) {
-                    val peerBundle = peerBundleCache[peerHandle]
-                        ?: runCatching { cloud.claimPeerE2eeBundle(peerHandle) }.getOrNull()
-                            ?.also { peerBundleCache[peerHandle] = it }
-                    if (peerBundle != null) {
-                        val chainIdx = storage.nextE2eeChainIndex(chatId)
-                        runCatching {
-                            SirajE2eeProtocol.encryptMessage(
-                                plaintext = rawMediaWire,
-                                senderIdentity = storage.getOrCreateE2eeIdentity(),
-                                recipientBundle = peerBundle,
-                                conversationId = chatId,
-                                chainIndex = chainIdx,
-                            )
-                        }.getOrDefault(rawMediaWire)
-                    } else rawMediaWire
+                val wireBody = if (isDirectChat && peerHandle.isNotBlank()) {
+                    val encrypted = encryptDirectOrNull(chatId, peerHandle, peerBundle!!, rawMediaWire)
+                    if (encrypted == null) {
+                        markMessageFailed(chatId, localId)
+                        return@launch
+                    }
+                    encrypted
                 } else rawMediaWire
 
                 val remoteMsg = cloud.sendMessage(chatId, wireBody).getOrNull()
@@ -1223,23 +1266,17 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
 
         if (isUuid(chatId) && _cloudSignedIn.value) {
             viewModelScope.launch {
+                val isDirectChat = targetChat?.isGroup != true
                 val peerHandle = targetChat?.handle?.let { normalizeSirajHandle(it) }.orEmpty()
-                val wireBody = if (peerHandle.isNotBlank()) {
-                    val peerBundle = peerBundleCache[peerHandle]
-                        ?: runCatching { cloud.claimPeerE2eeBundle(peerHandle) }.getOrNull()
-                            ?.also { peerBundleCache[peerHandle] = it }
-                    if (peerBundle != null) {
-                        val chainIdx = storage.nextE2eeChainIndex(chatId)
-                        runCatching {
-                            SirajE2eeProtocol.encryptMessage(
-                                plaintext = text,
-                                senderIdentity = storage.getOrCreateE2eeIdentity(),
-                                recipientBundle = peerBundle,
-                                conversationId = chatId,
-                                chainIndex = chainIdx,
-                            )
-                        }.getOrDefault(text)
-                    } else text
+                val wireBody = if (isDirectChat && peerHandle.isNotBlank()) {
+                    // C-03 fix: fail-closed on 1:1 chats — never silently downgrade to plaintext
+                    val peerBundle = resolvePeerBundleForEncrypt(peerHandle)
+                    val encrypted = peerBundle?.let { encryptDirectOrNull(chatId, peerHandle, it, text) }
+                    if (encrypted == null) {
+                        markMessageFailed(chatId, localId)
+                        return@launch
+                    }
+                    encrypted
                 } else text
 
                 val res = cloud.sendMessage(chatId, wireBody)
@@ -1326,9 +1363,64 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
             )
         }
         if (isUuid(chatId) && isUuid(messageId) && _cloudSignedIn.value) {
+            val targetChat = _state.value.chats.find { it.id == chatId }
+            val isDirectChat = targetChat?.isGroup != true
+            val peerHandle = targetChat?.handle?.let { normalizeSirajHandle(it) }.orEmpty()
             viewModelScope.launch {
-                runCatching { cloud.editMessage(messageId, newText) }
+                val wireEdit = if (isDirectChat && peerHandle.isNotBlank()) {
+                    // C-03 fix: encrypt edited message for 1:1 chats; never send plaintext edit
+                    val peerBundle = resolvePeerBundleForEncrypt(peerHandle)
+                    peerBundle?.let { encryptDirectOrNull(chatId, peerHandle, it, newText) } ?: return@launch
+                } else newText
+                runCatching { cloud.editMessage(messageId, wireEdit) }
             }
+        }
+    }
+
+    private suspend fun resolvePeerBundleForEncrypt(peerHandle: String): E2eePublicKeyBundle? {
+        val cached = peerBundleCache[peerHandle]
+        if (cached != null && SirajE2eeProtocol.verifyPeerBundleSignature(cached)) return cached
+        val claimed = runCatching { cloud.claimPeerE2eeBundle(peerHandle) }.getOrNull() ?: return null
+        if (!SirajE2eeProtocol.verifyPeerBundleSignature(claimed)) return null
+        peerBundleCache[peerHandle] = claimed
+        return claimed
+    }
+
+    private fun encryptDirectOrNull(
+        chatId: String,
+        peerHandle: String,
+        peerBundle: E2eePublicKeyBundle,
+        plaintext: String,
+    ): String? {
+        val chainIdx = storage.nextE2eeChainIndex(chatId)
+        val encrypted = runCatching {
+            SirajE2eeProtocol.encryptMessage(
+                plaintext = plaintext,
+                senderIdentity = storage.getOrCreateE2eeIdentity(),
+                recipientBundle = peerBundle,
+                conversationId = chatId,
+                chainIndex = chainIdx,
+            )
+        }.getOrNull() ?: return null
+        // C-04 fix: strip used OPK from cached peer bundle so the sender never reuses the same OPK
+        if (peerBundle.oneTimePreKeys.isNotEmpty()) {
+            peerBundleCache[peerHandle] = peerBundle.copy(oneTimePreKeys = emptyList())
+        }
+        return encrypted
+    }
+
+    private fun markMessageFailed(chatId: String, localId: String) {
+        updateAndPersist { current ->
+            current.copy(
+                chats = current.chats.map { chat ->
+                    if (chat.id != chatId) chat
+                    else chat.copy(
+                        messages = chat.messages.map { m ->
+                            if (m.id == localId) m.copy(deliveryStatus = MessageDeliveryStatus.FAILED) else m
+                        },
+                    )
+                },
+            )
         }
     }
 

@@ -165,15 +165,22 @@ object SirajE2eeProtocol {
         }
     }
 
+    data class DecryptResult(
+        val plaintext: String,
+        val consumedOpkId: Int? = null,
+        val senderIdentityDhPubB64: String,
+    )
+
     /**
-     * Decrypts a Siraj E2EE wire payload and optionally enforces monotonic replay protection via [replayGuard].
+     * Decrypts a Siraj E2EE wire payload and returns metadata including any consumed One-Time PreKey ID
+     * so callers can immediately delete that OPK private key from storage (C-04 hardening).
      */
-    fun decryptMessage(
+    fun decryptMessageWithMeta(
         wirePayload: String,
         recipientIdentity: E2eePrivateIdentity,
         conversationId: String,
         replayGuard: ReplayWindowTracker? = null,
-    ): String {
+    ): DecryptResult {
         if (!isE2eeWirePayload(wirePayload)) {
             throw IllegalArgumentException("Payload is not a Siraj E2EE envelope")
         }
@@ -227,7 +234,11 @@ object SirajE2eeProtocol {
                 aad,
             )
             replayGuard?.markSeen(replayKey, envelope.chainIndex)
-            String(plaintextBytes, Charsets.UTF_8)
+            DecryptResult(
+                plaintext = String(plaintextBytes, Charsets.UTF_8),
+                consumedOpkId = envelope.recipientOneTimePreKeyId,
+                senderIdentityDhPubB64 = envelope.senderIdentityDhPubB64,
+            )
         } finally {
             recipientIdDhPriv.fill(0)
             recipientSpkPriv.fill(0)
@@ -237,6 +248,21 @@ object SirajE2eeProtocol {
             messageKey.fill(0)
         }
     }
+
+    /**
+     * Decrypts a Siraj E2EE wire payload and optionally enforces monotonic replay protection via [replayGuard].
+     */
+    fun decryptMessage(
+        wirePayload: String,
+        recipientIdentity: E2eePrivateIdentity,
+        conversationId: String,
+        replayGuard: ReplayWindowTracker? = null,
+    ): String = decryptMessageWithMeta(
+        wirePayload = wirePayload,
+        recipientIdentity = recipientIdentity,
+        conversationId = conversationId,
+        replayGuard = replayGuard,
+    ).plaintext
 
     fun isE2eeWirePayload(text: String): Boolean = text.startsWith(WIRE_PREFIX)
 
@@ -277,9 +303,13 @@ object SirajE2eeProtocol {
 }
 
 /**
- * In-memory bounded replay window tracker to reject replayed (sender, ephemeral, chainIndex) envelopes.
+ * Bounded replay window tracker with export/import persistence support (C-04 hardening)
+ * to reject replayed (sender, ephemeral, chainIndex) envelopes across process restarts.
  */
-class ReplayWindowTracker(private val maxTrackedKeys: Int = 512) {
+class ReplayWindowTracker(
+    private val maxTrackedKeys: Int = 2048,
+    private val onUpdated: ((Map<String, List<Int>>) -> Unit)? = null,
+) {
     private val seen = LinkedHashMap<String, MutableSet<Int>>(64, 0.75f, true)
 
     @Synchronized
@@ -289,10 +319,80 @@ class ReplayWindowTracker(private val maxTrackedKeys: Int = 512) {
     @Synchronized
     fun markSeen(sessionKey: String, chainIndex: Int) {
         val bucket = seen.getOrPut(sessionKey) { HashSet() }
-        bucket.add(chainIndex)
-        if (seen.size > maxTrackedKeys) {
+        val added = bucket.add(chainIndex)
+        while (seen.size > maxTrackedKeys) {
             val oldest = seen.entries.iterator().next().key
             seen.remove(oldest)
+        }
+        if (added) {
+            onUpdated?.invoke(exportState())
+        }
+    }
+
+    @Synchronized
+    fun exportState(): Map<String, List<Int>> =
+        seen.entries.associate { (k, v) -> k to v.sorted() }
+
+    @Synchronized
+    fun importState(saved: Map<String, List<Int>>) {
+        seen.clear()
+        saved.entries.take(maxTrackedKeys).forEach { (k, indices) ->
+            if (indices.isNotEmpty()) {
+                seen[k] = indices.toMutableSet()
+            }
+        }
+    }
+}
+
+/**
+ * C-01 client-side attachment encryption using Google Tink's standard AesGcmJce (AES-256-GCM
+ * with random 256-bit key, random 96-bit IV, 128-bit tag) + SHA-256 ciphertext integrity digest.
+ * The random key and digest travel inside the E2EE message envelope; Storage holds ciphertext only.
+ */
+object SirajMediaCipher {
+    private val secureRandom = java.security.SecureRandom()
+
+    data class EncryptedBlob(
+        val ciphertext: ByteArray,
+        val keyB64: String,
+        val sha256B64: String,
+    )
+
+    fun encryptBytes(plaintext: ByteArray, associatedData: ByteArray = ByteArray(0)): EncryptedBlob {
+        val key = ByteArray(32).also { secureRandom.nextBytes(it) }
+        return try {
+            val ciphertext = AesGcmJce(key).encrypt(plaintext, associatedData)
+            val digest = MessageDigest.getInstance("SHA-256").digest(ciphertext)
+            EncryptedBlob(
+                ciphertext = ciphertext,
+                keyB64 = SirajBase64.encode(key),
+                sha256B64 = SirajBase64.encode(digest),
+            )
+        } finally {
+            key.fill(0)
+        }
+    }
+
+    fun decryptBytes(
+        ciphertext: ByteArray,
+        keyB64: String,
+        expectedSha256B64: String,
+        associatedData: ByteArray = ByteArray(0),
+    ): ByteArray {
+        val actualDigest = MessageDigest.getInstance("SHA-256").digest(ciphertext)
+        val expectedDigest = SirajBase64.decode(expectedSha256B64)
+        if (!MessageDigest.isEqual(actualDigest, expectedDigest)) {
+            throw GeneralSecurityException("Encrypted media SHA-256 digest mismatch")
+        }
+        val key = SirajBase64.decode(keyB64)
+        if (key.size != 32) {
+            key.fill(0)
+            throw GeneralSecurityException("Invalid AES-256 media key length")
+        }
+        return try {
+            AesGcmJce(key).decrypt(ciphertext, associatedData)
+        } finally {
+            key.fill(0)
         }
     }
 }

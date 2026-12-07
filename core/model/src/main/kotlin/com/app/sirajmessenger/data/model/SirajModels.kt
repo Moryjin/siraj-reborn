@@ -71,6 +71,9 @@ data class MediaAttachment(
     val remoteUrl: String? = null,
     val durationSec: Int = 0,
     val waveform: List<Int> = emptyList(),
+    // Additive C-01 encrypted-media fields (null for legacy unencrypted attachments)
+    val mediaKeyB64: String? = null,
+    val mediaSha256B64: String? = null,
 )
 
 @Serializable

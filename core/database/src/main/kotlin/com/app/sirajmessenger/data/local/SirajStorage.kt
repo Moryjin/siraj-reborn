@@ -280,6 +280,31 @@ class SirajStorage(context: Context) {
         securePrefs.edit().putString(KEY_E2EE_IDENTITY, encrypted).apply()
     }
 
+    @Synchronized
+    fun consumeE2eeOneTimePreKey(opkId: Int) {
+        val current = getOrCreateE2eeIdentity()
+        if (!current.oneTimePreKeyPrivs.containsKey(opkId)) return
+        val updated = current.copy(
+            oneTimePreKeyPrivs = current.oneTimePreKeyPrivs - opkId,
+            oneTimePreKeyPubs = current.oneTimePreKeyPubs - opkId,
+        )
+        saveE2eeIdentity(updated)
+    }
+
+    fun loadReplayWindow(): Map<String, List<Int>> {
+        val raw = securePrefs.getString(KEY_E2EE_REPLAY_WINDOW, null) ?: return emptyMap()
+        return runCatching {
+            LocalBackupEngine.json.decodeFromString<Map<String, List<Int>>>(raw)
+        }.getOrDefault(emptyMap())
+    }
+
+    fun saveReplayWindow(state: Map<String, List<Int>>) {
+        runCatching {
+            val encoded = LocalBackupEngine.json.encodeToString(state)
+            securePrefs.edit().putString(KEY_E2EE_REPLAY_WINDOW, encoded).apply()
+        }
+    }
+
     fun getVerifiedSafetyNumber(peerHandle: String): String? {
         val clean = peerHandle.trim().lowercase()
         return securePrefs.getString("${KEY_SAFETY_PREFIX}$clean", null)
@@ -552,6 +577,7 @@ class SirajStorage(context: Context) {
         private const val KEY_DEVICE_ID = "siraj_device_id"
         private const val KEY_AI_API_KEY = "siraj_ai_api_key_ks5"
         private const val KEY_E2EE_IDENTITY = "siraj_e2ee_identity_v1"
+        private const val KEY_E2EE_REPLAY_WINDOW = "siraj_e2ee_replay_window_v1"
         private const val KEY_SAFETY_PREFIX = "siraj_verified_sn_"
         private const val KEY_CHAIN_IDX_PREFIX = "siraj_e2ee_chain_"
         private const val KEY_VAULT_PIN = "vault_pin_hash"
