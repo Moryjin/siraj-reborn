@@ -275,7 +275,8 @@ class SirajStorage(context: Context) {
     @Synchronized
     fun saveE2eeIdentity(identity: E2eePrivateIdentity) {
         val serialized = LocalBackupEngine.json.encodeToString(identity)
-        val encrypted = runCatching { AndroidKeystoreVault.encryptSecret(serialized) }.getOrDefault(serialized)
+        // H-01 fix: never fall back silently to plaintext when AndroidKeyStore fails
+        val encrypted = encryptStrictOrThrow(serialized, "E2EE identity")
         securePrefs.edit().putString(KEY_E2EE_IDENTITY, encrypted).apply()
     }
 
@@ -317,20 +318,22 @@ class SirajStorage(context: Context) {
     fun loadLockoutSnapshot(): VaultPinLockout.Snapshot = VaultPinLockout.Snapshot(
         failedAttempts = securePrefs.getInt(KEY_LOCKOUT_ATTEMPTS, 0),
         lockedUntilMs = securePrefs.getLong(KEY_LOCKOUT_UNTIL, 0L),
+        lockoutCount = securePrefs.getInt(KEY_LOCKOUT_COUNT, 0),
     )
 
     fun saveLockoutSnapshot(snapshot: VaultPinLockout.Snapshot) {
         securePrefs.edit()
             .putInt(KEY_LOCKOUT_ATTEMPTS, snapshot.failedAttempts)
             .putLong(KEY_LOCKOUT_UNTIL, snapshot.lockedUntilMs)
+            .putInt(KEY_LOCKOUT_COUNT, snapshot.lockoutCount)
             .apply()
     }
 
     // ---- Cloud Session Tokens (Android Keystore AES-256-GCM Encrypted) ----
 
     fun saveCloudSession(accessToken: String, refreshToken: String, userId: String, email: String) {
-        val encAccess = runCatching { AndroidKeystoreVault.encryptSecret(accessToken) }.getOrDefault(accessToken)
-        val encRefresh = runCatching { AndroidKeystoreVault.encryptSecret(refreshToken) }.getOrDefault(refreshToken)
+        val encAccess = encryptStrictOrThrow(accessToken, "cloud access token")
+        val encRefresh = encryptStrictOrThrow(refreshToken, "cloud refresh token")
         securePrefs.edit()
             .putString(KEY_ACCESS_TOKEN, encAccess)
             .putString(KEY_REFRESH_TOKEN, encRefresh)
@@ -372,16 +375,27 @@ class SirajStorage(context: Context) {
     }
 
     fun saveCustomSupabaseConfig(url: String, key: String) {
+        val cleanUrl = url.trim().trimEnd('/')
+        val cleanKey = key.trim()
+        val encKey = encryptStrictOrThrow(cleanKey, "custom Supabase key")
         securePrefs.edit()
-            .putString(KEY_CUSTOM_SUPA_URL, url.trim().trimEnd('/'))
-            .putString(KEY_CUSTOM_SUPA_KEY, key.trim())
+            .putString(KEY_CUSTOM_SUPA_URL, cleanUrl)
+            .putString(KEY_CUSTOM_SUPA_KEY, encKey)
             .apply()
     }
 
     fun loadCustomSupabaseConfig(): Pair<String, String>? {
         val url = securePrefs.getString(KEY_CUSTOM_SUPA_URL, null)
-        val key = securePrefs.getString(KEY_CUSTOM_SUPA_KEY, null)
-        return if (!url.isNullOrBlank() && !key.isNullOrBlank()) url to key else null
+        val rawKey = securePrefs.getString(KEY_CUSTOM_SUPA_KEY, null)
+        if (url.isNullOrBlank() || rawKey.isNullOrBlank()) return null
+        val key = if (rawKey.startsWith("ks5:")) {
+            AndroidKeystoreVault.decryptSecret(rawKey) ?: return null
+        } else {
+            // Transparently upgrade legacy plaintext custom key into AndroidKeyStore
+            runCatching { saveCustomSupabaseConfig(url, rawKey) }
+            rawKey
+        }
+        return if (key.isNotBlank()) url to key else null
     }
 
     fun clearCustomSupabaseConfig() {
@@ -399,8 +413,19 @@ class SirajStorage(context: Context) {
             clearAiApiKey()
             return
         }
-        val encrypted = runCatching { AndroidKeystoreVault.encryptSecret(clean) }.getOrDefault(clean)
+        val encrypted = encryptStrictOrThrow(clean, "AI provider API key")
         securePrefs.edit().putString(KEY_AI_API_KEY, encrypted).apply()
+    }
+
+    private fun encryptStrictOrThrow(plaintext: String, label: String): String {
+        val encrypted = runCatching { AndroidKeystoreVault.encryptSecret(plaintext) }
+            .getOrElse { cause ->
+                throw IllegalStateException("AndroidKeyStore encryption failed for $label; refusing plaintext storage", cause)
+            }
+        check(encrypted.startsWith("ks5:")) {
+            "AndroidKeyStore produced unexpected output for $label; refusing plaintext storage"
+        }
+        return encrypted
     }
 
     fun loadAiApiKey(): String {
@@ -532,6 +557,7 @@ class SirajStorage(context: Context) {
         private const val KEY_VAULT_PIN = "vault_pin_hash"
         private const val KEY_LOCKOUT_ATTEMPTS = "vault_lockout_attempts"
         private const val KEY_LOCKOUT_UNTIL = "vault_lockout_until_ms"
+        private const val KEY_LOCKOUT_COUNT = "vault_lockout_count"
         private const val KEY_ACCESS_TOKEN = "cloud_access_token"
         private const val KEY_REFRESH_TOKEN = "cloud_refresh_token"
         private const val KEY_USER_ID = "cloud_user_id"

@@ -76,19 +76,26 @@ object VaultCrypto {
 
 /**
  * Vault brute-force lockout tracker supporting persistent snapshots across app restarts.
+ * Uses monotonic elapsedRealtime (immune to wall-clock manipulation) and exponential cooldown
+ * (30s -> 60s -> 120s -> 240s -> 480s -> 960s max), with reboot clamping so a device reboot
+ * cannot turn a short lockout into an hours-long lock.
  */
 class VaultPinLockout(
     private val maxAttempts: Int = 5,
     private val baseLockDurationMs: Long = 30_000L,
+    private val maxLockDurationMs: Long = 960_000L,
     initialFailedAttempts: Int = 0,
     initialLockedUntilMs: Long = 0L,
+    initialLockoutCount: Int = 0,
 ) {
     private var failedAttempts = initialFailedAttempts.coerceAtLeast(0)
     private var lockedUntilMs = initialLockedUntilMs.coerceAtLeast(0L)
+    private var lockoutCount = initialLockoutCount.coerceAtLeast(0)
 
     data class Snapshot(
         val failedAttempts: Int,
         val lockedUntilMs: Long,
+        val lockoutCount: Int = 0,
     )
 
     data class Status(
@@ -97,14 +104,23 @@ class VaultPinLockout(
         val attemptsLeft: Int,
     )
 
-    fun snapshot(): Snapshot = Snapshot(failedAttempts = failedAttempts, lockedUntilMs = lockedUntilMs)
+    fun snapshot(): Snapshot = Snapshot(
+        failedAttempts = failedAttempts,
+        lockedUntilMs = lockedUntilMs,
+        lockoutCount = lockoutCount,
+    )
 
     fun restore(snapshot: Snapshot) {
         failedAttempts = snapshot.failedAttempts.coerceAtLeast(0)
         lockedUntilMs = snapshot.lockedUntilMs.coerceAtLeast(0L)
+        lockoutCount = snapshot.lockoutCount.coerceAtLeast(0)
     }
 
-    fun getStatus(nowMs: Long = System.currentTimeMillis()): Status {
+    fun getStatus(nowMs: Long = defaultMonotonicNowMs()): Status {
+        // Guard against device reboot resetting elapsedRealtime below a persisted lockedUntilMs
+        if (lockedUntilMs > nowMs + maxLockDurationMs) {
+            lockedUntilMs = nowMs + baseLockDurationMs
+        }
         if (nowMs < lockedUntilMs) {
             val secs = ((lockedUntilMs - nowMs) + 999L) / 1000L
             return Status(locked = true, remainingSeconds = secs.coerceAtLeast(1L), attemptsLeft = 0)
@@ -123,14 +139,26 @@ class VaultPinLockout(
     fun recordSuccess(): Snapshot {
         failedAttempts = 0
         lockedUntilMs = 0L
+        lockoutCount = 0
         return snapshot()
     }
 
-    fun recordFailure(nowMs: Long = System.currentTimeMillis()): Status {
+    fun recordFailure(nowMs: Long = defaultMonotonicNowMs()): Status {
         failedAttempts += 1
         if (failedAttempts >= maxAttempts) {
-            lockedUntilMs = nowMs + baseLockDurationMs
+            lockoutCount = (lockoutCount + 1).coerceAtMost(6)
+            val multiplier = 1L shl (lockoutCount - 1).coerceIn(0, 5)
+            val duration = (baseLockDurationMs * multiplier).coerceAtMost(maxLockDurationMs)
+            lockedUntilMs = nowMs + duration
         }
         return getStatus(nowMs)
+    }
+
+    companion object {
+        internal fun defaultMonotonicNowMs(): Long = runCatching {
+            android.os.SystemClock.elapsedRealtime()
+        }.getOrElse {
+            System.nanoTime() / 1_000_000L
+        }
     }
 }

@@ -1855,10 +1855,12 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
 
     fun saveCustomSupabase(url: String, key: String): Boolean {
         if (!url.trim().startsWith("https://") || key.trim().length < 12) return false
-        storage.clearCloudSession()
-        _cloudSignedIn.value = false
-        storage.saveCustomSupabaseConfig(url, key)
-        return true
+        return runCatching {
+            storage.clearCloudSession()
+            _cloudSignedIn.value = false
+            storage.saveCustomSupabaseConfig(url, key)
+            true
+        }.getOrDefault(false)
     }
 
     fun resetSupabaseToDefault() {
@@ -1951,7 +1953,8 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
 
     fun updateAiConfig(config: AiAssistantConfig, newApiKey: String? = null) {
         if (!newApiKey.isNullOrBlank()) {
-            storage.saveAiApiKey(newApiKey)
+            val saved = runCatching { storage.saveAiApiKey(newApiKey) }.isSuccess
+            if (!saved) return
         }
         updateAndPersist { s -> s.copy(aiConfig = config) }
     }

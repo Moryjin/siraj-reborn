@@ -42,10 +42,12 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-            signingConfig = if (!System.getenv("SIRAJ_KEYSTORE_PATH").isNullOrBlank()) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("debug")
+            // H-07 fix: never silently fall back to debug signing on Release builds.
+            // CI build verification must explicitly opt in via SIRAJ_ALLOW_UNSIGNED_CI_RELEASE=true.
+            signingConfig = when {
+                !System.getenv("SIRAJ_KEYSTORE_PATH").isNullOrBlank() -> signingConfigs.getByName("release")
+                System.getenv("SIRAJ_ALLOW_UNSIGNED_CI_RELEASE") == "true" -> signingConfigs.getByName("debug")
+                else -> null
             }
         }
         debug {

@@ -75,6 +75,23 @@ class SirajSecurityUnitTest {
         assertTrue(afterRestart.locked)
         assertEquals(20L, afterRestart.remainingSeconds)
         assertFalse(lockout2.getStatus(t0 + 31_000L).locked)
+
+        // Second lockout must double exponentially (30s -> 60s)
+        val t1 = t0 + 35_000L
+        lockout2.recordFailure(t1)
+        lockout2.recordFailure(t1)
+        val secondLock = lockout2.recordFailure(t1)
+        assertTrue(secondLock.locked)
+        assertEquals(60L, secondLock.remainingSeconds)
+
+        // Simulated reboot (elapsedRealtime resets near 0) clamps persisted lockedUntilMs
+        val afterReboot = lockout2.getStatus(nowMs = 1_000L)
+        assertTrue(afterReboot.locked)
+        assertEquals(30L, afterReboot.remainingSeconds)
+
+        // Successful unlock resets exponential counter
+        lockout2.recordSuccess()
+        assertEquals(0, lockout2.snapshot().lockoutCount)
     }
 
     @Test

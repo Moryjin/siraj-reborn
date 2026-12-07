@@ -56,11 +56,11 @@ class SirajCallsAiUnitTest {
         )
         assertEquals("أهلاً بك في سراج", openaiReply)
 
-        val geminiUrl = SirajAiEngine.buildEndpointUrl(
-            AiAssistantConfig(enabled = true, provider = AiProviderType.GEMINI, baseUrl = "", modelName = "gemini-2.0-flash"),
-            apiKey = "TEST_KEY",
-        )
-        assertTrue(geminiUrl.contains("gemini-2.0-flash:generateContent?key=TEST_KEY"))
+        val geminiCfg = AiAssistantConfig(enabled = true, provider = AiProviderType.GEMINI, baseUrl = "", modelName = "gemini-2.0-flash")
+        val geminiUrl = SirajAiEngine.buildEndpointUrl(geminiCfg, apiKey = "TEST_KEY")
+        assertTrue(geminiUrl.endsWith("gemini-2.0-flash:generateContent"))
+        assertFalse(geminiUrl.contains("TEST_KEY"))
+        assertEquals("TEST_KEY", SirajAiEngine.buildAuthHeaders(geminiCfg, "TEST_KEY")["x-goog-api-key"])
         val geminiReply = SirajAiEngine.parseReply(
             AiProviderType.GEMINI,
             """{"candidates":[{"content":{"parts":[{"text":"ملخص جاهز"}]}}]}""",

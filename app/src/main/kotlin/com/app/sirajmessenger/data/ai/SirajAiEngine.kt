@@ -52,15 +52,15 @@ object SirajAiEngine {
                 error("يرجى إدخال مفتاح API (يُحفظ مشفّراً في Android Keystore).")
             }
 
-            val url = buildEndpointUrl(config, apiKey)
+            val url = buildEndpointUrl(config)
             val bodyJson = buildRequestJson(config.provider, config.modelName, cleanPrompt)
             val reqBuilder = Request.Builder()
                 .url(url)
                 .post(bodyJson.toRequestBody(mediaJson))
                 .addHeader("Content-Type", "application/json")
 
-            if (config.provider == AiProviderType.OPENAI_COMPATIBLE && apiKey.isNotBlank()) {
-                reqBuilder.addHeader("Authorization", "Bearer ${apiKey.trim()}")
+            buildAuthHeaders(config, apiKey).forEach { (header, value) ->
+                reqBuilder.addHeader(header, value)
             }
 
             http.newCall(reqBuilder.build()).execute().use { resp ->
@@ -74,7 +74,18 @@ object SirajAiEngine {
         }
     }
 
-    fun buildEndpointUrl(config: AiAssistantConfig, apiKey: String): String {
+    fun buildAuthHeaders(config: AiAssistantConfig, apiKey: String): Map<String, String> {
+        val cleanKey = apiKey.trim()
+        if (cleanKey.isEmpty()) return emptyMap()
+        return when (config.provider) {
+            AiProviderType.OPENAI_COMPATIBLE -> mapOf("Authorization" to "Bearer $cleanKey")
+            // H-07 fix: pass Gemini API key in HTTP header rather than URL query string
+            AiProviderType.GEMINI -> mapOf("x-goog-api-key" to cleanKey)
+            AiProviderType.OLLAMA_LOCAL -> emptyMap()
+        }
+    }
+
+    fun buildEndpointUrl(config: AiAssistantConfig, @Suppress("UNUSED_PARAMETER") apiKey: String = ""): String {
         val base = config.baseUrl.trim().trimEnd('/')
         return when (config.provider) {
             AiProviderType.OPENAI_COMPATIBLE -> {
@@ -83,7 +94,7 @@ object SirajAiEngine {
             AiProviderType.GEMINI -> {
                 val model = config.modelName.trim().ifBlank { "gemini-2.0-flash" }
                 val root = base.ifBlank { "https://generativelanguage.googleapis.com/v1beta" }
-                "$root/models/$model:generateContent?key=${apiKey.trim()}"
+                "$root/models/$model:generateContent"
             }
             AiProviderType.OLLAMA_LOCAL -> {
                 val root = base.ifBlank { "http://127.0.0.1:11434" }
