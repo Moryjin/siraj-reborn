@@ -5,6 +5,13 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -430,17 +437,49 @@ fun SirajFloatingBottomBar(
         ) {
             SirajBottomTab.entries.forEach { tab ->
                 val selected = currentRoute == tab.route
+                val interactionSource = remember { MutableInteractionSource() }
+                val pressed by interactionSource.collectIsPressedAsState()
+                val bg by animateColorAsState(
+                    targetValue = if (selected) palette.primarySoft else Color.Transparent,
+                    animationSpec = tween(180, easing = SirajMotion.EaseOut),
+                    label = "tabBg",
+                )
                 val fg by animateColorAsState(
-                    if (selected) palette.primary else palette.muted,
+                    targetValue = if (selected) palette.primary else palette.muted,
+                    animationSpec = tween(180, easing = SirajMotion.EaseOut),
                     label = "tabFg",
+                )
+                val pressScale by animateFloatAsState(
+                    targetValue = if (pressed) 0.94f else 1f,
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioNoBouncy,
+                        stiffness = Spring.StiffnessMediumLow,
+                    ),
+                    label = "tabPressScale",
+                )
+                val iconScale by animateFloatAsState(
+                    targetValue = if (selected) 1.07f else 1f,
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioNoBouncy,
+                        stiffness = Spring.StiffnessMedium,
+                    ),
+                    label = "tabIconScale",
                 )
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable { onSelect(tab) }
-                        .padding(vertical = 4.dp),
+                        .graphicsLayer {
+                            scaleX = pressScale
+                            scaleY = pressScale
+                        }
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(bg)
+                        .clickable(
+                            interactionSource = interactionSource,
+                            indication = null,
+                        ) { onSelect(tab) }
+                        .padding(vertical = 5.dp),
                 ) {
                     Box(contentAlignment = Alignment.TopEnd) {
                         Icon(
@@ -448,8 +487,12 @@ fun SirajFloatingBottomBar(
                             contentDescription = tabLabel(tab),
                             tint = fg,
                             modifier = Modifier
+                                .graphicsLayer {
+                                    scaleX = iconScale
+                                    scaleY = iconScale
+                                }
                                 .padding(horizontal = 10.dp, vertical = 2.dp)
-                                .size(25.dp),
+                                .size(24.dp),
                         )
                         if (tab == SirajBottomTab.CHATS && unreadChatsCount > 0) {
                             Box(

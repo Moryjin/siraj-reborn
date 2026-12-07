@@ -81,14 +81,14 @@ fun CallScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             StatusChip(
-                text = if (call.callType == CallType.VIDEO) "مكالمة فيديو · WebRTC" else "مكالمة صوتية · WebRTC",
+                text = if (call.callType == CallType.VIDEO) "مكالمة فيديو مشفّرة" else "مكالمة صوتية مشفّرة",
                 mint = call.phase == CallPhase.CONNECTED,
             )
             Text(
                 text = when (call.phase) {
                     CallPhase.DIALING -> "جارٍ الاتصال…"
-                    CallPhase.NEGOTIATING -> "تفاوض WebRTC ICE/SDP…"
-                    CallPhase.CONNECTED -> "متصل · DTLS-SRTP"
+                    CallPhase.NEGOTIATING -> "جارٍ تأمين المكالمة…"
+                    CallPhase.CONNECTED -> "متصل الآن"
                     CallPhase.RECONNECTING -> "جارٍ إعادة الاتصال…"
                     CallPhase.ENDED -> "انتهت المكالمة"
                     CallPhase.IDLE -> "جاهز"
@@ -244,7 +244,7 @@ fun IncomingCallOverlay(
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 StatusChip(
-                    text = if (offer.callType == CallType.VIDEO) "مكالمة فيديو واردة · WebRTC" else "مكالمة صوتية واردة · WebRTC",
+                    text = if (offer.callType == CallType.VIDEO) "مكالمة فيديو واردة" else "مكالمة صوتية واردة",
                     mint = true,
                 )
                 Text("يرنّ الآن…", style = MaterialTheme.typography.bodyMedium, color = palette.nightMuted)

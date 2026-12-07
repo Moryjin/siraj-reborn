@@ -727,20 +727,20 @@ fun SettingsScreen(
             HorizontalDivider(color = palette.border)
             SettingsTile(
                 Icons.Rounded.CloudDone,
-                "الحساب السحابي والبريد (OTP)",
-                if (cloudSignedIn) "متصل الآن · ${state.profile.email}" else "سجّل بالبريد ورمز التأكيد للمراسلة عبر الإنترنت",
+                "الحساب السحابي والبريد الإلكتروني",
+                if (cloudSignedIn) "متصل الآن · ${state.profile.email}" else "سجّل ببريدك الإلكتروني للمراسلة عبر الإنترنت",
                 onClick = onOpenAccount,
             )
             HorizontalDivider(color = palette.border)
-            SettingsTile(Icons.Rounded.Devices, "النسخ الاحتياطي والأجهزة", "تصدير واستعادة JSON + إعداد Supabase مخصص", onClick = onOpenDataBackup)
+            SettingsTile(Icons.Rounded.Devices, "النسخ الاحتياطي والأجهزة", "حفظ واستعادة بياناتك وإعدادات الخادم", onClick = onOpenDataBackup)
         }
 
-        SettingsGroup("الخصوصية والاتصال المحلي") {
-            SettingsTile(Icons.Rounded.Security, "الخصوصية والأمان والحظر", "رمز الخزينة، حظر الحسابات، وتوثيق البلاغات", onClick = onOpenPrivacy)
+        SettingsGroup("الخصوصية والاتصال القريب") {
+            SettingsTile(Icons.Rounded.Security, "الخصوصية والأمان والحظر", "رمز المساحة الخاصة، الحظر، والبلاغات", onClick = onOpenPrivacy)
             HorizontalDivider(color = palette.border)
-            SettingsTile(Icons.Rounded.Lock, "المساحة الخاصة (المخفية)", "محادثاتك المقفلة برمز SHA-256", onClick = onOpenVault)
+            SettingsTile(Icons.Rounded.Lock, "المساحة الخاصة (المخفية)", "محادثاتك المقفلة برمز سري", onClick = onOpenVault)
             HorizontalDivider(color = palette.border)
-            SettingsTile(Icons.Rounded.WifiTethering, "غرفة LAN التلقائية (NSD)", "مراسلة محلية بدون إنترنت على نفس Wi-Fi", onClick = onOpenLan)
+            SettingsTile(Icons.Rounded.WifiTethering, "المراسلة القريبة بدون إنترنت", "تواصل مباشر مع الأجهزة على نفس Wi-Fi أو البلوتوث", onClick = onOpenLan)
         }
 
         SettingsGroup("التفضيلات") {
@@ -788,8 +788,8 @@ fun SettingsScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("منع التقاط الشاشة (FLAG_SECURE)", style = MaterialTheme.typography.titleMedium, color = palette.text)
-                    Text("حماية فعلية من لقطات الشاشة وتسجيلها عبر النظام", style = MaterialTheme.typography.bodySmall, color = palette.muted)
+                    Text("منع التقاط الشاشة", style = MaterialTheme.typography.titleMedium, color = palette.text)
+                    Text("حماية محادثاتك من لقطات الشاشة وتسجيلها", style = MaterialTheme.typography.bodySmall, color = palette.muted)
                 }
                 Switch(
                     checked = state.screenshotProtectionEnabled,
@@ -808,7 +808,7 @@ fun SettingsScreen(
                 Column(modifier = Modifier.weight(1f)) {
                     Text("اتجاه الواجهة واللغة", style = MaterialTheme.typography.titleMedium, color = palette.text)
                     Text(
-                        if (state.language == AppLanguage.ARABIC) "العربية الأصيلة (RTL)" else "English Layout (LTR)",
+                        if (state.language == AppLanguage.ARABIC) "العربية" else "English",
                         style = MaterialTheme.typography.bodySmall,
                         color = palette.muted,
                     )
@@ -822,22 +822,22 @@ fun SettingsScreen(
         }
 
         // Milestone 13: Strictly Opt-In Isolated AI Assistant Entry
-        SettingsGroup("أدوات اختيارية معزولة") {
+        SettingsGroup("المساعد الذكي") {
             SettingsTile(
                 icon = Icons.Rounded.AutoAwesome,
-                title = "المساعد الذكي المعزول (BYOK / Ollama)",
-                subtitle = if (state.aiConfig.enabled) "مفعّل (${state.aiConfig.modelName}) · لا يصل لمحادثاتك" else "معطّل افتراضياً · يعمل بطلب صريح فقط",
+                title = "المساعد الذكي الخاص",
+                subtitle = if (state.aiConfig.enabled) "مفعّل · معزول تماماً عن محادثاتك" else "اختياري · لا يصل لرسائلك الخاصة",
                 onClick = onOpenAiAssistant,
             )
         }
 
-        // Milestone 11: WebRTC STUN/TURN Configuration & Call History
-        SettingsGroup("مكالمات WebRTC (STUN / TURN) وسجل المكالمات (${state.callHistory.size})") {
+        // Milestone 11: Call Network Settings & Call History
+        SettingsGroup("المكالمات وسجل الاتصالات (${state.callHistory.size})") {
             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = stunInput,
                     onValueChange = { stunInput = it; iceSaved = false },
-                    label = { Text("خادم STUN") },
+                    label = { Text("خادم الاتصال الرئيسي") },
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth(),
@@ -845,8 +845,8 @@ fun SettingsScreen(
                 OutlinedTextField(
                     value = turnInput,
                     onValueChange = { turnInput = it; iceSaved = false },
-                    label = { Text("خادم TURN (اختياري)") },
-                    placeholder = { Text("turn:your-turn-host:3478") },
+                    label = { Text("خادم الترحيل للشبكات المقيدة (اختياري)") },
+                    placeholder = { Text("turn:your-relay-host:3478") },
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth(),
@@ -856,7 +856,7 @@ fun SettingsScreen(
                         OutlinedTextField(
                             value = turnUser,
                             onValueChange = { turnUser = it; iceSaved = false },
-                            label = { Text("اسم مستخدم TURN") },
+                            label = { Text("اسم المستخدم") },
                             singleLine = true,
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.weight(1f),
@@ -864,7 +864,7 @@ fun SettingsScreen(
                         OutlinedTextField(
                             value = turnPass,
                             onValueChange = { turnPass = it; iceSaved = false },
-                            label = { Text("كلمة مرور TURN") },
+                            label = { Text("كلمة المرور") },
                             singleLine = true,
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.weight(1f),
@@ -887,13 +887,20 @@ fun SettingsScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = palette.primary, contentColor = palette.primaryInk),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text(if (iceSaved) "تم حفظ إعدادات STUN/TURN ✓" else "حفظ خوادم WebRTC")
+                    Text(if (iceSaved) "تم حفظ إعدادات المكالمات ✓" else "حفظ إعدادات الاتصال")
                 }
 
                 if (state.callHistory.isNotEmpty()) {
                     HorizontalDivider(color = palette.border)
                     Text("آخر المكالمات", style = MaterialTheme.typography.labelLarge, color = palette.muted)
                     state.callHistory.take(5).forEach { log ->
+                        val statusLabel = when (log.status.name) {
+                            "COMPLETED", "CONNECTED" -> "مكتملة"
+                            "MISSED" -> "فائتة"
+                            "DECLINED" -> "مرفوضة"
+                            "FAILED" -> "تعذّر الاتصال"
+                            else -> "مكالمة"
+                        }
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -908,7 +915,7 @@ fun SettingsScreen(
                                 Column {
                                     Text(log.peerName, style = MaterialTheme.typography.labelLarge, color = palette.text)
                                     Text(
-                                        "${if (log.type == CallType.VIDEO) "فيديو" else "صوت"} · ${log.status.name}",
+                                        "${if (log.type == CallType.VIDEO) "فيديو" else "صوت"} · $statusLabel",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = palette.muted,
                                     )
@@ -926,7 +933,7 @@ fun SettingsScreen(
         }
 
         Text(
-            text = "سراج الإصدار 6.1.0 · مزامنة تلقائية حية + رنين مكالمات WebRTC + 100 رد ساخر ضد السكرين شوت · (MIT)",
+            text = "سراج ريبورن · تواصل فوري آمن مع شبكة سراج",
             style = MaterialTheme.typography.bodySmall,
             color = palette.muted,
             modifier = Modifier.padding(horizontal = 6.dp),

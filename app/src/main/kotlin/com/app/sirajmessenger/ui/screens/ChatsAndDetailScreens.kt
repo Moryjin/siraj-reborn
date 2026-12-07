@@ -1428,7 +1428,7 @@ fun ChatDetailScreen(
                         ).show()
                     }
                 }
-                SheetActionRow(Icons.Rounded.BubbleChart, "فتح كفقاعة عائمة (Android Bubbles)", tint = accentTint) {
+                SheetActionRow(Icons.Rounded.BubbleChart, "فتح كفقاعة محادثة عائمة", tint = accentTint) {
                     vm.openChatBubble(chat)
                     showChatInfoSheet = false
                 }
@@ -1437,12 +1437,12 @@ fun ChatDetailScreen(
                     showPlusPowerSheet = true
                 }
                 if (chat.isGroup && chat.groupInfo != null) {
-                    SheetActionRow(Icons.Rounded.Groups, "إدارة المجموعة والصلاحيات (RBAC)", tint = accentTint) {
+                    SheetActionRow(Icons.Rounded.Groups, "إدارة المجموعة والأعضاء", tint = accentTint) {
                         showChatInfoSheet = false
                         showGroupMgmt = true
                     }
                 }
-                SheetActionRow(Icons.Rounded.VerifiedUser, "التحقق من رقم الأمان (Tink E2EE)", tint = Color(0xFF10B981)) {
+                SheetActionRow(Icons.Rounded.VerifiedUser, "التحقق من رقم الأمان", tint = Color(0xFF10B981)) {
                     showChatInfoSheet = false
                     showSafetySheet = true
                     safetyLoading = true
@@ -1505,13 +1505,13 @@ fun ChatDetailScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text("التحقق من رقم الأمان (E2EE)", style = MaterialTheme.typography.titleLarge, color = palette.text)
+                Text("التحقق من رقم الأمان", style = MaterialTheme.typography.titleLarge, color = palette.text)
                 if (safetyLoading) {
                     CircularProgressIndicator(color = accentTint, modifier = Modifier.padding(24.dp))
                 } else {
                     val info = safetyInfo
                     if (info == null) {
-                        SirajStatusBanner(message = "الطرف الآخر (${chat.handle}) لم ينشر حزمة مفاتيح E2EE بعد.")
+                        SirajStatusBanner(message = "الطرف الآخر (${chat.handle}) لم يفعّل مفاتيح التشفير المتقدم على جهازه بعد.")
                         Text("بصمة جهازك: ${vm.localIdentityShortFingerprint()}", fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall, color = palette.muted)
                     } else {
                         if (info.keyChangedWarning) {
@@ -1534,7 +1534,7 @@ fun ChatDetailScreen(
                             value = info.qrPayload,
                             title = "QR رقم الأمان",
                             subtitle = info.peerHandle,
-                            shareMessage = "رقم الأمان للتحقق (E2EE) مع ${info.peerHandle}: ${info.formatted60Digits}",
+                            shareMessage = "رقم الأمان للتحقق مع ${info.peerHandle}: ${info.formatted60Digits}",
                         )
                         Text(info.formatted60Digits, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.titleMedium, color = palette.text, textAlign = TextAlign.Center)
                         Button(

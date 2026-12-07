@@ -118,7 +118,7 @@ fun AiAssistantScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             SirajStatusBanner(
-                message = "معزول تماماً عن محادثاتك الخاصة وخزنتك — يرسل فقط ما تكتبه هنا بطلب صريح، ومفتاح API محمي في Android Keystore.",
+                message = "معزول تماماً عن محادثاتك الخاصة وخزنتك — يرسل فقط ما تكتبه هنا بطلبك، ومفتاحك محفوظ بأمان على جهازك.",
                 icon = Icons.Rounded.PrivacyTip,
             )
 
@@ -143,9 +143,9 @@ fun AiAssistantScreen(
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                             listOf(
-                                Triple(AiProviderType.OPENAI_COMPATIBLE, "OpenAI API", "https://api.openai.com/v1" to "gpt-4o-mini"),
+                                Triple(AiProviderType.OPENAI_COMPATIBLE, "OpenAI", "https://api.openai.com/v1" to "gpt-4o-mini"),
                                 Triple(AiProviderType.GEMINI, "Gemini", "https://generativelanguage.googleapis.com/v1beta" to "gemini-2.0-flash"),
-                                Triple(AiProviderType.OLLAMA_LOCAL, "Ollama محلي", "http://192.168.1.10:11434" to "llama3.2"),
+                                Triple(AiProviderType.OLLAMA_LOCAL, "خادم محلي", "http://192.168.1.10:11434" to "llama3.2"),
                             ).forEach { (provider, label, defaults) ->
                                 val selected = config.provider == provider
                                 Surface(
@@ -170,7 +170,7 @@ fun AiAssistantScreen(
                         OutlinedTextField(
                             value = baseUrl,
                             onValueChange = { baseUrl = it },
-                            label = { Text("عنوان الخادم (Base URL)") },
+                            label = { Text("عنوان الخدمة") },
                             singleLine = true,
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth(),
@@ -178,7 +178,7 @@ fun AiAssistantScreen(
                         OutlinedTextField(
                             value = modelName,
                             onValueChange = { modelName = it },
-                            label = { Text("اسم النموذج (Model)") },
+                            label = { Text("اسم النموذج") },
                             singleLine = true,
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth(),
@@ -187,7 +187,7 @@ fun AiAssistantScreen(
                             OutlinedTextField(
                                 value = apiKeyInput,
                                 onValueChange = { apiKeyInput = it },
-                                label = { Text(if (hasStoredKey) "مفتاح API محفوظ (أدخل جديداً للاستبدال)" else "مفتاح API (Keystore)") },
+                                label = { Text(if (hasStoredKey) "مفتاح الخدمة محفوظ (أدخل جديداً للاستبدال)" else "مفتاح الخدمة السري") },
                                 visualTransformation = PasswordVisualTransformation(),
                                 singleLine = true,
                                 shape = RoundedCornerShape(12.dp),

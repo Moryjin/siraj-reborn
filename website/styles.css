@@ -675,3 +675,49 @@ code {
   .span-7, .span-5, .span-6 { grid-column: span 12; }
   .nav-links { display: none; }
 }
+
+/* Studio Motion & Tactile Craft Polish */
+:root {
+  --ease-out-quint: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-nav: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.btn,
+button,
+.swatch-btn,
+.sim-toggle-pill,
+.gift-card,
+.theme-btn,
+.brand img,
+.nav-links a {
+  transition:
+    transform 180ms var(--ease-out-quint),
+    background-color 180ms var(--ease-out-quint),
+    border-color 180ms var(--ease-out-quint),
+    color 180ms var(--ease-out-quint),
+    box-shadow 220ms var(--ease-out-quint),
+    opacity 180ms var(--ease-out-quint);
+}
+
+.btn:active,
+button:active,
+.swatch-btn:active,
+.gift-card:active {
+  transform: scale(0.96);
+}
+
+.brand img {
+  border-radius: 22%;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.32);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

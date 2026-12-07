@@ -658,7 +658,7 @@ fun MessengerCallsScreen(
 
         if (state.chats.isNotEmpty()) {
             item {
-                Text("اتصال سريع (WebRTC)", style = MaterialTheme.typography.labelLarge, color = palette.muted)
+                Text("اتصال سريع", style = MaterialTheme.typography.labelLarge, color = palette.muted)
             }
             item {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -715,7 +715,7 @@ fun MessengerCallsScreen(
                     ) {
                         Icon(Icons.Rounded.Videocam, contentDescription = null, tint = palette.primary, modifier = Modifier.size(36.dp))
                         Text("لا توجد مكالمات مسجلة بعد", style = MaterialTheme.typography.titleMedium, color = palette.text)
-                        Text("ابدأ مكالمة صوتية أو مرئية مشفّرة عبر WebRTC مع أي صديق على سراج أو سراج ريبورن.", style = MaterialTheme.typography.bodySmall, color = palette.muted, textAlign = TextAlign.Center)
+                        Text("ابدأ مكالمة صوتية أو مرئية مشفّرة مع أي صديق على سراج أو سراج ريبورن.", style = MaterialTheme.typography.bodySmall, color = palette.muted, textAlign = TextAlign.Center)
                     }
                 }
             }

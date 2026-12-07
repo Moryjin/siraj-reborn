@@ -14,7 +14,15 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -50,8 +58,13 @@ import com.app.sirajmessenger.data.model.AppLanguage
 import com.app.sirajmessenger.data.model.AppThemeMode
 import com.app.sirajmessenger.data.model.CallType
 import com.app.sirajmessenger.data.qr.ParsedSirajInvite
+import com.app.sirajmessenger.SirajNavTransitions.enterTransition
+import com.app.sirajmessenger.SirajNavTransitions.exitTransition
+import com.app.sirajmessenger.SirajNavTransitions.popEnterTransition
+import com.app.sirajmessenger.SirajNavTransitions.popExitTransition
 import com.app.sirajmessenger.ui.components.SirajBottomTab
 import com.app.sirajmessenger.ui.components.SirajFloatingBottomBar
+import com.app.sirajmessenger.ui.components.SirajMotion
 import com.app.sirajmessenger.ui.components.SirajSplashScreen
 import com.app.sirajmessenger.ui.screens.AccountScreen
 import com.app.sirajmessenger.ui.screens.AddFriendScreen
@@ -266,10 +279,22 @@ private fun SirajAppRoot(vm: SirajViewModel) {
             )
         },
     ) {
+    val modalRoutes = setOf("call", "search")
+    val isRtlLayout = LocalLayoutDirection.current == LayoutDirection.Rtl
     Scaffold(
         containerColor = palette.background,
         bottomBar = {
-            if (showBottomBar) {
+            AnimatedVisibility(
+                visible = showBottomBar,
+                enter = slideInVertically(
+                    animationSpec = tween(220, easing = SirajMotion.EaseOut),
+                    initialOffsetY = { it / 2 },
+                ) + fadeIn(tween(180, easing = SirajMotion.EaseOut)),
+                exit = slideOutVertically(
+                    animationSpec = tween(160, easing = SirajMotion.EaseOut),
+                    targetOffsetY = { it / 2 },
+                ) + fadeOut(tween(140, easing = SirajMotion.EaseOut)),
+            ) {
                 SirajFloatingBottomBar(
                     currentRoute = currentRoute,
                     unreadChatsCount = unreadTotal,
@@ -305,6 +330,10 @@ private fun SirajAppRoot(vm: SirajViewModel) {
                 NavHost(
                     navController = navController,
                     startDestination = startDest,
+                    enterTransition = { enterTransition(tabRoutes, modalRoutes, isRtlLayout) },
+                    exitTransition = { exitTransition(tabRoutes, modalRoutes, isRtlLayout) },
+                    popEnterTransition = { popEnterTransition(tabRoutes, modalRoutes, isRtlLayout) },
+                    popExitTransition = { popExitTransition(tabRoutes, modalRoutes, isRtlLayout) },
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(bottom = if (showBottomBar) innerPadding.calculateBottomPadding() else innerPadding.calculateBottomPadding() * 0f),

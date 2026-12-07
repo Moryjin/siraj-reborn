@@ -97,7 +97,7 @@ fun WelcomeScreen(
         Spacer(Modifier.height(26.dp))
         LanternBrandEmblem(size = 86.dp)
         Spacer(Modifier.height(18.dp))
-        StatusChip(text = "سراج ريبورن v1.0 · Electric Pulse Messenger", mint = true)
+        StatusChip(text = "سراج ريبورن · تواصل بلا حدود", mint = true)
         Spacer(Modifier.height(14.dp))
         Text(
             text = "تجربة مسنجر عربية\nأجمل، أسرع، ومتصلة بسراج",
@@ -107,7 +107,7 @@ fun WelcomeScreen(
         )
         Spacer(Modifier.height(10.dp))
         Text(
-            text = "مبني على نواة سراج الأصلية بلغة Kotlin وJetpack Compose — تواصل فوري مع مستخدمي سراج مع ثيمات دردشة، وضع التلاشي، استطلاعات الرأي، وفقاعات عائمة.",
+            text = "تواصل فوري وسلس مع أصدقائك على سراج، مع ثيمات دردشة متجددة، استطلاعات رأي، قصص يومية، وفقاعات محادثة سريعة.",
             style = MaterialTheme.typography.bodyMedium,
             color = palette.muted,
             textAlign = TextAlign.Center,
@@ -117,9 +117,9 @@ fun WelcomeScreen(
 
         Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
             listOf(
-                Triple(Icons.Rounded.CloudDone, "حساب سحابي + تأكيد برمز البريد", "قاعدة بيانات PostgreSQL محمية بـ RLS ومراسلة فورية عبر الإنترنت."),
-                Triple(Icons.Rounded.WifiTethering, "غرفة LAN باكتشاف تلقائي بدون إنترنت", "يكتشف أجهزة سراج القريبة على نفس Wi-Fi بضغطة واحدة دون كتابة IP."),
-                Triple(Icons.Rounded.Lock, "خصوصية محلية ونسخ احتياطي كامل", "خزينة مقفلة بـ SHA-256، حظر فوري، وتصدير/استعادة JSON ببصمة تحقق."),
+                Triple(Icons.Rounded.CloudDone, "حساب سحابي وتأكيد برمز البريد", "سجّل ببريدك الإلكتروني واستمتع بمراسلة فورية ومكالمات آمنة مع أصدقائك."),
+                Triple(Icons.Rounded.WifiTethering, "مراسلة قريبة بدون إنترنت", "تواصل مباشرة مع الأجهزة القريبة عبر Wi-Fi أو البلوتوث بضغطة واحدة."),
+                Triple(Icons.Rounded.Lock, "خصوصية محلية ونسخ احتياطي مشفّر", "مساحة خاصة مقفلة برمز سري، حظر فوري، ونسخ احتياطي آمن لبياناتك."),
             ).forEach { (icon, title, sub) ->
                 Surface(
                     shape = RoundedCornerShape(18.dp),
@@ -319,7 +319,7 @@ fun AccountScreen(
                         )
                     }
                     Spacer(Modifier.height(10.dp))
-                    StatusChip(text = "PostgreSQL + Email OTP + RLS", mint = true)
+                    StatusChip(text = "حساب سحابي آمن · تأكيد بالبريد", mint = true)
                     Spacer(Modifier.height(10.dp))
                     Text(
                         text = if (verifyStep) "أدخل رمز التأكيد المرسل لبريدك" else "حساب سراج بالبريد الإلكتروني",

@@ -325,7 +325,7 @@ class SirajCallEngine(
             callType = CallType.AUDIO,
             speakerOn = callType == CallType.VIDEO,
             cameraEnabled = false,
-            statusNote = "جارٍ تهيئة WebRTC الصوتي والاتصال بـ $peerName…",
+            statusNote = "جارٍ الاتصال بـ $peerName…",
         )
         configureAudioForCall(speaker = callType == CallType.VIDEO)
         SirajCallForegroundService.start(appContext, peerName)
@@ -335,7 +335,7 @@ class SirajCallEngine(
             activeMyUserId = myUserId
             val pc = buildPeerConnection(conversationId, myUserId, callerName, callerHandle, CallType.AUDIO, iceConfig)
             if (pc == null) {
-                _state.update { it.copy(phase = CallPhase.ENDED, error = "تعذر تهيئة محرك WebRTC على هذا الجهاز.") }
+                _state.update { it.copy(phase = CallPhase.ENDED, error = "تعذر بدء المكالمة الصوتية على هذا الجهاز.") }
                 onFinished(buildLogEntry(CallLogStatus.FAILED))
                 return@launch
             }
@@ -386,7 +386,7 @@ class SirajCallEngine(
                     }
 
                     override fun onCreateFailure(err: String?) {
-                        _state.update { it.copy(error = "فشل إنشاء عرض WebRTC: $err") }
+                        _state.update { it.copy(error = "تعذر إرسال طلب المكالمة، حاول مجدداً.") }
                     }
                 },
                 constraints,
@@ -427,9 +427,9 @@ class SirajCallEngine(
             cameraEnabled = false,
             signalVerified = offer.signalVerified,
             statusNote = if (offer.signalVerified) {
-                "جارٍ قبول المكالمة (بصمة DTLS موثّقة)…"
+                "جارٍ قبول المكالمة…"
             } else {
-                "⚠️ جارٍ قبول المكالمة (إشارة غير موقّعة — إصدار أقدم)…"
+                "جارٍ قبول المكالمة (نسخة أقدم لدى الطرف الآخر)…"
             },
         )
         configureAudioForCall(speaker = offer.callType == CallType.VIDEO)
@@ -440,7 +440,7 @@ class SirajCallEngine(
             activeMyUserId = myUserId
             val pc = buildPeerConnection(offer.conversationId, myUserId, myName, myHandle, CallType.AUDIO, iceConfig)
             if (pc == null) {
-                _state.update { it.copy(phase = CallPhase.ENDED, error = "تعذر تهيئة محرك WebRTC للرد.") }
+                _state.update { it.copy(phase = CallPhase.ENDED, error = "تعذر بدء المكالمة للرد.") }
                 onFinished(buildLogEntry(CallLogStatus.FAILED))
                 return@launch
             }
@@ -487,7 +487,7 @@ class SirajCallEngine(
                                     _state.update {
                                         it.copy(
                                             phase = CallPhase.NEGOTIATING,
-                                            statusNote = "تم الرد · جارٍ إكمال اتصال WebRTC…",
+                                            statusNote = "تم الرد · جارٍ إكمال الاتصال…",
                                         )
                                     }
                                 }
@@ -571,15 +571,15 @@ class SirajCallEngine(
                         PeerConnection.IceConnectionState.CONNECTED,
                         PeerConnection.IceConnectionState.COMPLETED -> {
                             ringResendJob?.cancel()
-                            _state.update { it.copy(phase = CallPhase.CONNECTED, statusNote = "متصل الآن (WebRTC DTLS-SRTP)") }
+                            _state.update { it.copy(phase = CallPhase.CONNECTED, statusNote = "متصل الآن · مكالمة مشفّرة") }
                         }
                         PeerConnection.IceConnectionState.DISCONNECTED -> {
-                            _state.update { it.copy(phase = CallPhase.RECONNECTING, statusNote = "جارٍ إعادة الاتصال (ICE restart)…") }
+                            _state.update { it.copy(phase = CallPhase.RECONNECTING, statusNote = "انقطع الاتصال · جارٍ إعادة المحاولة…") }
                             // H-02 fix: trigger WebRTC ICE restart on network handoffs
                             triggerIceRestart(conversationId, myUserId, myName, myHandle)
                         }
                         PeerConnection.IceConnectionState.FAILED -> {
-                            _state.update { it.copy(error = "فشل اتصال ICE — جرّب إضافة خادم TURN في الإعدادات") }
+                            _state.update { it.copy(error = "تعذر إكمال الاتصال عبر هذه الشبكة — تحقق من اتصالك بالإنترنت") }
                         }
                         else -> Unit
                     }
@@ -664,7 +664,7 @@ class SirajCallEngine(
                 val sdpText = sig.sdp ?: return
                 val verified = verifyIncomingSignalSignature(conversationId, sig)
                 if (verified == null) {
-                    _state.update { it.copy(phase = CallPhase.ENDED, error = "⚠️ فشل التحقق من توقيع بصمة DTLS — تم رفض الاتصال.") }
+                    _state.update { it.copy(phase = CallPhase.ENDED, error = "تعذر التحقق من أمان المكالمة — تم رفض الاتصال.") }
                     return
                 }
                 val isPolite = activeMyUserId < sig.senderId
@@ -709,14 +709,14 @@ class SirajCallEngine(
                     },
                     SessionDescription(SessionDescription.Type.OFFER, sdpText),
                 )
-                _state.update { it.copy(signalVerified = verified, statusNote = "تم التوفيق وإعادة تفاوض WebRTC…") }
+                _state.update { it.copy(signalVerified = verified, statusNote = "جارٍ تحسين الاتصال…") }
             }
             "answer" -> {
                 ringResendJob?.cancel()
                 val sdpText = sig.sdp ?: return
                 val verified = verifyIncomingSignalSignature(conversationId, sig)
                 if (verified == null) {
-                    _state.update { it.copy(phase = CallPhase.ENDED, error = "⚠️ فشل التحقق من توقيع بصمة DTLS للرد — تم إنهاء الاتصال.") }
+                    _state.update { it.copy(phase = CallPhase.ENDED, error = "تعذر التحقق من أمان الرد — تم إنهاء المكالمة.") }
                     return
                 }
                 pc.setRemoteDescription(
@@ -738,9 +738,9 @@ class SirajCallEngine(
                     it.copy(
                         signalVerified = verified,
                         statusNote = if (verified) {
-                            "تم قبول المكالمة (بصمة DTLS موثّقة) · جارٍ التوصيل…"
+                            "تم قبول المكالمة · اتصال موثّق…"
                         } else {
-                            "⚠️ تم قبول المكالمة (إشارة غير موقّعة — إصدار أقدم)…"
+                            "تم قبول المكالمة · جارٍ التوصيل…"
                         },
                     )
                 }

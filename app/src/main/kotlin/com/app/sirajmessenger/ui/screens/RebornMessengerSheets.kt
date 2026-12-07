@@ -400,7 +400,7 @@ fun RebornChatCustomizationSheet(
                             text = if (customization.vanishModeEnabled) {
                                 "تحذير: هذا الوضع يخفي الرسائل على جهازك فقط ولا يحذفها من الخادم أو من جهاز الطرف الآخر. أغلقه الآن."
                             } else {
-                                "معطّل عمداً لأنه لا يحذف الرسائل فعلياً من خادم Supabase أو من جهاز الطرف الآخر (بما في ذلك Siraj v6.1.0)."
+                                "غير متاح مؤقتاً لضمان الحذف الحقيقي من الخادم وجهاز الطرف الآخر قبل تفعيله."
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = palette.muted,

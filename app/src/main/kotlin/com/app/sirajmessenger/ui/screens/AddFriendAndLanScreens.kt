@@ -329,7 +329,7 @@ fun LanRoomScreen(
                         )
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            "Wi-Fi LAN (AEAD)",
+                            "الشبكة المحلية",
                             style = MaterialTheme.typography.labelLarge,
                             color = if (selectedTransport == OfflineTransportKind.WIFI_LAN_AEAD) palette.primaryInk else palette.text,
                         )
@@ -358,7 +358,7 @@ fun LanRoomScreen(
                         )
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            "Bluetooth RFCOMM",
+                            "البلوتوث",
                             style = MaterialTheme.typography.labelLarge,
                             color = if (selectedTransport == OfflineTransportKind.BLUETOOTH_RFCOMM) palette.primaryInk else palette.text,
                         )
@@ -374,7 +374,7 @@ fun LanRoomScreen(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        StatusChip(text = "بلوتوث RFCOMM · مشفّر AES-256-GCM", mint = btRoom.mode != LanRoomMode.IDLE)
+                        StatusChip(text = "اتصال بلوتوث مشفّر", mint = btRoom.mode != LanRoomMode.IDLE)
                         Text(
                             when (btRoom.mode) {
                                 LanRoomMode.HOSTING -> "مضيف بلوتوث · الرمز: ${btRoom.roomCode}"
@@ -386,7 +386,7 @@ fun LanRoomScreen(
                         )
                         if (btRoom.queuedPendingCount > 0) {
                             Text(
-                                "في قائمة التخزين والإرسال (Store-and-Forward): ${btRoom.queuedPendingCount} رسالة",
+                                "بانتظار الإرسال عند عودة الاتصال: ${btRoom.queuedPendingCount} رسالة",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = palette.primary,
                             )
@@ -419,7 +419,7 @@ fun LanRoomScreen(
                                 colors = ButtonDefaults.buttonColors(containerColor = palette.primary, contentColor = palette.primaryInk),
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
-                                Text("منح أذونات البلوتوث (Android 12+)")
+                                Text("منح أذونات البلوتوث")
                             }
                         }
                         Button(
@@ -430,7 +430,7 @@ fun LanRoomScreen(
                                 .fillMaxWidth()
                                 .height(52.dp),
                         ) {
-                            Text("استضافة غرفة بلوتوث مشفّرة (AEAD)")
+                            Text("إنشاء غرفة بلوتوث خاصة")
                         }
                         OutlinedTextField(
                             value = btCodeInput,
@@ -572,8 +572,8 @@ fun LanRoomScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = when (room.mode) {
-                                LanRoomMode.HOSTING -> "أنت مضيف الغرفة المحلية (AEAD)"
-                                LanRoomMode.JOINED -> "متصل بالغرفة المحلية (AEAD)"
+                                LanRoomMode.HOSTING -> "أنت مضيف الغرفة القريبة"
+                                LanRoomMode.JOINED -> "متصل بالغرفة القريبة"
                                 LanRoomMode.IDLE -> "مراسلة فورية على نفس Wi-Fi بدون إنترنت"
                             },
                             style = MaterialTheme.typography.titleMedium,
@@ -581,10 +581,10 @@ fun LanRoomScreen(
                         )
                         Text(
                             text = when (room.mode) {
-                                LanRoomMode.HOSTING -> "${room.guestCount} متصل · ${room.hostIp}:${room.port} · ${room.roomCode}" +
+                                LanRoomMode.HOSTING -> "${room.guestCount} متصل · رمز الغرفة: ${room.roomCode}" +
                                     if (room.queuedPendingCount > 0) " · ${room.queuedPendingCount} معلّقة" else ""
-                                LanRoomMode.JOINED -> "المضيف: ${room.hostIp} · الرمز: ${room.roomCode} · مشفّرة AES-256-GCM"
-                                LanRoomMode.IDLE -> "مشفّرة AES-256-GCM AEAD + اكتشاف تلقائي (NSD/mDNS) + تخزين وإرسال."
+                                LanRoomMode.JOINED -> "متصل بالمضيف · رمز الغرفة: ${room.roomCode}"
+                                LanRoomMode.IDLE -> "تشفير تلقائي واكتشاف فوري للأجهزة القريبة على نفس الشبكة."
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = palette.nightMuted,

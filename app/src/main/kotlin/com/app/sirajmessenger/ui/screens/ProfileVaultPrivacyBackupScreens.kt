@@ -215,7 +215,7 @@ fun VaultScreen(
                 LanternEmptyCard(
                     icon = Icons.Rounded.Lock,
                     title = "عيّن رمز القفل أولاً",
-                    description = "لحماية محادثاتك المخفية برمز مشفر بـ SHA-256، قم بتعيين رمز من إعدادات الخصوصية.",
+                    description = "لحماية محادثاتك المخفية، قم بتعيين رمز قفل خاص من إعدادات الخصوصية.",
                     actions = {
                         Button(
                             onClick = onGoPrivacy,
@@ -383,7 +383,7 @@ fun PrivacyScreen(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(modifier = Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    StatusChip(text = if (configured) "القفل مفعّل (PBKDF2-SHA256)" else "غير مفعّل", mint = configured)
+                    StatusChip(text = if (configured) "القفل مفعّل" else "غير مفعّل", mint = configured)
                     Spacer(Modifier.height(10.dp))
                     Text("قفل المساحة الخاصة", style = MaterialTheme.typography.titleLarge, color = palette.nightText)
                     Spacer(Modifier.height(6.dp))
@@ -403,7 +403,7 @@ fun PrivacyScreen(
                             onClick = {
                                 pinFeedback = if (vm.saveVaultPin(pin)) {
                                     pin = ""
-                                    "تم حفظ رمز القفل بتجزئة PBKDF2-HMAC-SHA256 (120,000 دورة)."
+                                    "تم حفظ رمز القفل وحماية المساحة الخاصة بنجاح."
                                 } else {
                                     "أدخل رمزاً رقمياً من 4 إلى 8 أرقام."
                                 }
@@ -438,10 +438,10 @@ fun PrivacyScreen(
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(Icons.Rounded.VerifiedUser, contentDescription = null, tint = palette.mint)
-                        Text("هوية التشفير (E2EE · Tink)", style = MaterialTheme.typography.titleMedium, color = palette.text)
+                        Text("حماية هوية جهازك", style = MaterialTheme.typography.titleMedium, color = palette.text)
                     }
                     Text(
-                        "مفاتيح X25519 + Ed25519 + AES-256-GCM الخاصة محمية داخل Android Keystore على هذا الجهاز فقط.",
+                        "مفاتيح التشفير الخاصة بك محفوظة بأمان داخل هذا الجهاز فقط ولا تغادره أبداً.",
                         style = MaterialTheme.typography.bodySmall,
                         color = palette.muted,
                     )
@@ -625,7 +625,7 @@ fun DataBackupScreen(
             context.contentResolver.openOutputStream(uri)?.use { out ->
                 out.write(payload.toByteArray(Charsets.UTF_8))
             }
-            val modeLabel = if (backupPassphrase.trim().length >= 6) "مشفّرة بـ AES-256-GCM" else "موثّقة بـ SHA-256"
+            val modeLabel = if (backupPassphrase.trim().length >= 6) "مشفّرة بكلمة مرور" else "نسخة عادية"
             feedback = "تم تصدير النسخة الاحتياطية ($modeLabel) بنجاح (${stats.chats} محادثة · ${stats.messages} رسالة)."
         }.onFailure {
             feedback = "تعذر حفظ الملف: ${it.message}"
@@ -643,7 +643,7 @@ fun DataBackupScreen(
                 is BackupParseResult.Success ->
                     feedback = "تمت الاستعادة بنجاح (${res.stats.chats} محادثة · ${res.stats.messages} رسالة)."
                 is BackupParseResult.NeedsPassphrase ->
-                    feedback = "هذا الملف مشفّر بـ AES-256-GCM (${res.stats.chats} محادثة). أدخل كلمة مرور النسخة في الحقل أدناه ثم اختر الملف مجدداً."
+                    feedback = "هذا الملف محمي بكلمة مرور (${res.stats.chats} محادثة). أدخل كلمة مرور النسخة أدناه ثم اختر الملف مجدداً."
                 is BackupParseResult.Failure ->
                     feedback = res.error
             }
@@ -680,7 +680,7 @@ fun DataBackupScreen(
                         Icon(Icons.Rounded.PhonelinkLock, contentDescription = null, tint = palette.primary)
                         Column {
                             Text("بياناتك محفوظة على جهازك", style = MaterialTheme.typography.titleMedium, color = palette.nightText)
-                            Text("تخزين محلي سريع + نسخ احتياطي JSON ببصمة تحقق", style = MaterialTheme.typography.bodySmall, color = palette.nightMuted)
+                            Text("تخزين محلي سريع ونسخ احتياطي آمن وقتما تشاء", style = MaterialTheme.typography.bodySmall, color = palette.nightMuted)
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
@@ -714,7 +714,7 @@ fun DataBackupScreen(
             OutlinedTextField(
                 value = backupPassphrase,
                 onValueChange = { backupPassphrase = it },
-                label = { Text("كلمة مرور تشفير النسخة (اختياري · AES-256-GCM · 6+ أحرف)") },
+                label = { Text("كلمة مرور حماية النسخة (اختياري · 6 أحرف فأكثر)") },
                 visualTransformation = PasswordVisualTransformation(),
                 singleLine = true,
                 shape = RoundedCornerShape(14.dp),
@@ -735,7 +735,7 @@ fun DataBackupScreen(
             ) {
                 Icon(Icons.Rounded.FileDownload, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
-                Text("تصدير نسخة احتياطية كاملة (JSON)", style = MaterialTheme.typography.titleMedium)
+                Text("تصدير نسخة احتياطية كاملة", style = MaterialTheme.typography.titleMedium)
             }
 
             OutlinedButton(
@@ -763,15 +763,19 @@ fun DataBackupScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text("خادم سحابة Supabase", style = MaterialTheme.typography.titleMedium, color = palette.text)
+                        Text("خادم المزامنة السحابية", style = MaterialTheme.typography.titleMedium, color = palette.text)
                         StatusChip(text = if (vm.cloud.isCustomEndpoint()) "خادم مخصص" else "سحابة سراج", mint = true)
                     }
-                    Text(vm.cloud.activeEndpoint().first, style = MaterialTheme.typography.bodySmall, color = palette.muted)
+                    Text(
+                        if (vm.cloud.isCustomEndpoint()) vm.cloud.activeEndpoint().first else "متصل بسحابة سراج الافتراضية",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = palette.muted,
+                    )
                     if (showCloudOverride) {
                         OutlinedTextField(
                             value = customUrl,
                             onValueChange = { customUrl = it },
-                            label = { Text("Supabase HTTPS URL") },
+                            label = { Text("رابط الخادم الخاص") },
                             singleLine = true,
                             shape = RoundedCornerShape(13.dp),
                             modifier = Modifier.fillMaxWidth(),
@@ -779,7 +783,7 @@ fun DataBackupScreen(
                         OutlinedTextField(
                             value = customKey,
                             onValueChange = { customKey = it },
-                            label = { Text("Publishable / Anon Key") },
+                            label = { Text("مفتاح الوصول") },
                             visualTransformation = PasswordVisualTransformation(),
                             singleLine = true,
                             shape = RoundedCornerShape(13.dp),
@@ -791,9 +795,9 @@ fun DataBackupScreen(
                                     if (vm.saveCustomSupabase(customUrl, customKey)) {
                                         showCloudOverride = false
                                         customKey = ""
-                                        feedback = "تم تفعيل خادم Supabase المخصص بنجاح."
+                                        feedback = "تم تفعيل الخادم المخصص بنجاح."
                                     } else {
-                                        feedback = "تحقق من صحة رابط HTTPS والمفتاح العام."
+                                        feedback = "تحقق من صحة رابط الخادم ومفتاح الوصول."
                                     }
                                 },
                                 modifier = Modifier.weight(1f),
@@ -820,7 +824,7 @@ fun DataBackupScreen(
                             shape = RoundedCornerShape(13.dp),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Text("تخصيص خادم Supabase آخر", color = palette.primary)
+                            Text("استخدام خادم مخصص", color = palette.primary)
                         }
                     }
                 }

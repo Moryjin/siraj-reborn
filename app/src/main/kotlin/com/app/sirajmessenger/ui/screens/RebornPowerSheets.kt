@@ -317,10 +317,10 @@ fun RebornScheduleAndShareSheet(
                 0 -> {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(Icons.Rounded.Schedule, contentDescription = null, tint = theme.accentColor())
-                        Text("جدولة رسالة عبر WorkManager", style = MaterialTheme.typography.titleLarge, color = palette.text)
+                        Text("جدولة رسالة", style = MaterialTheme.typography.titleLarge, color = palette.text)
                     }
                     Text(
-                        "تُنفَّذ في الخلفية عبر Android WorkManager حتى بعد إغلاق التطبيق (التوقيت تقريبي تحت وضع توفير الطاقة Doze).",
+                        "تُرسَل رسالتك تلقائياً في الموعد المحدد حتى بعد إغلاق التطبيق.",
                         style = MaterialTheme.typography.bodySmall,
                         color = palette.muted,
                     )
@@ -403,7 +403,7 @@ fun RebornScheduleAndShareSheet(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(
-                            text = "تحذير أمني: تم تعطيل إرسال رسائل «العرض لمرة واحدة» مؤقتاً لأن التطبيق لا يحذف النص فعلياً من خادم Supabase ولا من جهاز الطرف الآخر (ويظهر كنص عادي مقروء في Siraj v6.1.0). لا تستخدمه لمعلومات سرية حتى يُنفَّذ حذف خادمي وطرفي حقيقي.",
+                            text = "ميزة «العرض لمرة واحدة» متوقفة مؤقتاً حتى يتوفر الحذف الفوري والمضمون للرسالة من الخادم ومن جهاز الطرف الآخر.",
                             style = MaterialTheme.typography.bodySmall,
                             color = palette.text,
                             modifier = Modifier.padding(12.dp),
