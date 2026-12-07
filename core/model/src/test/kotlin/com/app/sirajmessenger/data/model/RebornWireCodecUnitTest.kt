@@ -40,11 +40,11 @@ class RebornWireCodecUnitTest {
         assertEquals(3, poll.options.size)
 
         val msgs = listOf(
-            ChatMessage(id = "m1", text = wire, fromMe = true),
-            ChatMessage(id = "m2", text = RebornWireCodec.encodePollVote("lunch42", 0, "المقهى"), fromMe = true),
+            ChatMessage(id = "m1", fromMe = true, text = wire, createdAtLabel = "الآن"),
+            ChatMessage(id = "m2", fromMe = true, text = RebornWireCodec.encodePollVote("lunch42", 0, "المقهى"), createdAtLabel = "الآن"),
             // User changes vote from 0 -> 2; latest vote must replace earlier vote
-            ChatMessage(id = "m3", text = RebornWireCodec.encodePollVote("lunch42", 2, "أونلاين"), fromMe = true),
-            ChatMessage(id = "m4", text = RebornWireCodec.encodePollVote("lunch42", 2, "أونلاين"), fromMe = false),
+            ChatMessage(id = "m3", fromMe = true, text = RebornWireCodec.encodePollVote("lunch42", 2, "أونلاين"), createdAtLabel = "الآن"),
+            ChatMessage(id = "m4", fromMe = false, text = RebornWireCodec.encodePollVote("lunch42", 2, "أونلاين"), createdAtLabel = "الآن"),
         )
         val tally = RebornWireCodec.computePollTally(msgs, poll)
         assertEquals(2, tally.totalVotes)

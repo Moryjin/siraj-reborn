@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -465,12 +466,14 @@ fun RebornPollCard(
                 ) {
                     Box(modifier = Modifier.fillMaxWidth()) {
                         if (animatedFrac > 0f) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth(animatedFrac)
-                                    .matchParentSize()
-                                    .background(theme.accentColor().copy(alpha = if (selected) 0.24f else 0.12f)),
-                            )
+                            Box(modifier = Modifier.matchParentSize()) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxHeight()
+                                        .fillMaxWidth(animatedFrac)
+                                        .background(theme.accentColor().copy(alpha = if (selected) 0.24f else 0.12f)),
+                                )
+                            }
                         }
                         Row(
                             modifier = Modifier
