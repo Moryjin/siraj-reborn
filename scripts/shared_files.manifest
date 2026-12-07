@@ -1,0 +1,52 @@
+# Shared files that MUST remain byte-for-byte identical between Moryjin/siraj and Moryjin/siraj-reborn.
+# Verified via SHA-256 parity audit. Intentionally divergent files (e.g., SirajViewModel.kt,
+# SirajStorage.kt, SirajMediaEngine.kt, 0010_*, 1001_*) are excluded by design.
+
+# Core security & cryptography module
+core/security/build.gradle.kts
+core/security/src/main/kotlin/com/app/sirajmessenger/core/security/SirajCrypto.kt
+core/security/src/main/kotlin/com/app/sirajmessenger/core/security/SirajE2eeProtocol.kt
+core/security/src/main/kotlin/com/app/sirajmessenger/data/local/LocalBackupEngine.kt
+core/security/src/main/kotlin/com/app/sirajmessenger/data/local/VaultSecurity.kt
+core/security/src/test/kotlin/com/app/sirajmessenger/core/security/SirajE2eeUnitTest.kt
+core/security/src/test/kotlin/com/app/sirajmessenger/core/security/SirajSecurityUnitTest.kt
+
+# Core common module
+core/common/build.gradle.kts
+core/common/src/main/kotlin/com/app/sirajmessenger/data/qr/QrCodeUtils.kt
+core/common/src/test/kotlin/com/app/sirajmessenger/data/qr/QrCodeUtilsTest.kt
+
+# Core Room database schema & DAOs (SirajStorage.kt intentionally differs for Reborn local prefs)
+core/database/build.gradle.kts
+core/database/src/main/kotlin/com/app/sirajmessenger/core/database/SirajDaos.kt
+core/database/src/main/kotlin/com/app/sirajmessenger/core/database/SirajDatabase.kt
+core/database/src/main/kotlin/com/app/sirajmessenger/core/database/SirajRoomEntities.kt
+core/database/src/test/kotlin/com/app/sirajmessenger/core/database/SirajDatabaseMigrationTest.kt
+
+# Shared app data engines (SirajMediaEngine.kt intentionally differs for Reborn playback speed)
+app/src/main/kotlin/com/app/sirajmessenger/data/ai/SirajAiEngine.kt
+app/src/main/kotlin/com/app/sirajmessenger/data/calls/SirajCallEngine.kt
+app/src/main/kotlin/com/app/sirajmessenger/data/cloud/SirajCloudClient.kt
+app/src/main/kotlin/com/app/sirajmessenger/data/cloud/SirajOutboxWorker.kt
+app/src/main/kotlin/com/app/sirajmessenger/data/lan/LanRoomEngine.kt
+app/src/main/kotlin/com/app/sirajmessenger/data/offline/OfflineTransportEngine.kt
+app/src/main/kotlin/com/app/sirajmessenger/data/security/SirajScreenshotRoastEngine.kt
+
+# Shared Supabase migrations (0001..0009, 0011, rollback, README; Reborn 0010 & 1000+ excluded)
+supabase/migrations/0001_siraj_realtime.sql
+supabase/migrations/0002_siraj_profiles_and_inbox.sql
+supabase/migrations/0003_revoke_anon_rpc_execute.sql
+supabase/migrations/0004_harden_rls_and_outbox_idempotency.sql
+supabase/migrations/0005_devices_edits_reactions_sync.sql
+supabase/migrations/0006_e2ee_key_bundles.sql
+supabase/migrations/0007_storage_media_policies.sql
+supabase/migrations/0008_groups_and_social.sql
+supabase/migrations/0009_calls_signaling.sql
+supabase/migrations/0011_security_rls_hardening.sql
+supabase/migrations/README.md
+supabase/migrations/rollback/0011_security_rls_hardening.rollback.sql
+
+# Shared operational scripts & this parity manifest
+scripts/apply_migrations.sh
+scripts/check_shared_parity.sh
+scripts/shared_files.manifest

@@ -1,0 +1,43 @@
+name: Shared Code & Migrations Parity (siraj-reborn <-> siraj)
+
+on:
+  pull_request:
+    branches: [ main ]
+  push:
+    branches: [ main, "improve/**", "feat/**" ]
+  schedule:
+    - cron: "0 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  shared-parity:
+    name: Verify Byte-for-Byte Parity with Moryjin/siraj
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout current repository (siraj-reborn)
+        uses: actions/checkout@v4
+
+      - name: Resolve matching sister branch (fallback to main)
+        id: peer_ref
+        run: |
+          CANDIDATE="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}"
+          if git ls-remote --exit-code --heads https://github.com/Moryjin/siraj.git "${CANDIDATE}" >/dev/null 2>&1; then
+            echo "ref=${CANDIDATE}" >> "$GITHUB_OUTPUT"
+            echo "Matched sister branch: ${CANDIDATE}"
+          else
+            echo "ref=main" >> "$GITHUB_OUTPUT"
+            echo "No matching branch '${CANDIDATE}' in sister repo; falling back to main"
+          fi
+
+      - name: Checkout sister repository (Moryjin/siraj)
+        uses: actions/checkout@v4
+        with:
+          repository: Moryjin/siraj
+          ref: ${{ steps.peer_ref.outputs.ref }}
+          path: _peer_repo
+
+      - name: Run shared-file SHA-256 parity verification
+        run: bash scripts/check_shared_parity.sh --peer-dir _peer_repo
