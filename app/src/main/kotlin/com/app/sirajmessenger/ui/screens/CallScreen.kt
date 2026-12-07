@@ -1,9 +1,14 @@
 package com.app.sirajmessenger.ui.screens
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateIntOffsetAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -34,13 +40,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import org.webrtc.RendererCommon
@@ -50,9 +62,12 @@ import com.app.sirajmessenger.data.calls.CallPhase
 import com.app.sirajmessenger.data.calls.IncomingCallOffer
 import com.app.sirajmessenger.data.calls.SirajCallEngine
 import com.app.sirajmessenger.data.model.CallType
+import com.app.sirajmessenger.data.model.SirajPipSnapMath
 import com.app.sirajmessenger.data.security.ScreenshotRoastEvent
 import com.app.sirajmessenger.ui.components.AvatarBadge
+import com.app.sirajmessenger.ui.components.CallVoiceHaloCanvas
 import com.app.sirajmessenger.ui.components.StatusChip
+import kotlin.math.roundToInt
 import com.app.sirajmessenger.ui.theme.LocalSirajPalette
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -72,11 +87,29 @@ fun CallScreen(
     val palette = LocalSirajPalette.current
     val call by vm.activeCallState.collectAsState()
 
-    Box(
+    val density = LocalDensity.current
+
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .background(palette.nightCard),
     ) {
+        val containerW = with(density) { maxWidth.toPx() }
+        val containerH = with(density) { maxHeight.toPx() }
+        val pipW = with(density) { 108.dp.toPx() }
+        val pipH = with(density) { 148.dp.toPx() }
+        val marginX = with(density) { 16.dp.toPx() }
+        val topSafeY = with(density) { 88.dp.toPx() }
+        val bottomSafeY = with(density) { 188.dp.toPx() }
+
+        var pipX by remember(containerW) { mutableFloatStateOf((containerW - pipW - marginX).coerceAtLeast(marginX)) }
+        var pipY by remember { mutableFloatStateOf(topSafeY) }
+        val animPipOffset by animateIntOffsetAsState(
+            targetValue = IntOffset(pipX.roundToInt(), pipY.roundToInt()),
+            animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = 360f),
+            label = "magneticPipSnap",
+        )
+
         if (call.callType == CallType.VIDEO && call.remoteVideoActive) {
             SirajVideoSurfaceView(
                 engine = vm.callEngine,
@@ -93,13 +126,36 @@ fun CallScreen(
         if (call.callType == CallType.VIDEO && call.cameraEnabled) {
             Surface(
                 shape = RoundedCornerShape(18.dp),
-                border = BorderStroke(1.5.dp, palette.primary.copy(alpha = 0.7f)),
+                border = BorderStroke(1.5.dp, palette.primary.copy(alpha = 0.78f)),
                 modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .statusBarsPadding()
-                    .padding(top = 72.dp, end = 16.dp)
+                    .offset { animPipOffset }
                     .size(width = 108.dp, height = 148.dp)
-                    .clip(RoundedCornerShape(18.dp)),
+                    .clip(RoundedCornerShape(18.dp))
+                    .pointerInput(containerW, containerH) {
+                        detectDragGestures(
+                            onDragEnd = {
+                                val snapped = SirajPipSnapMath.snapToNearestCorner(
+                                    x = pipX, y = pipY,
+                                    containerWidth = containerW, containerHeight = containerH,
+                                    pipWidth = pipW, pipHeight = pipH,
+                                    marginX = marginX, topSafeY = topSafeY, bottomSafeY = bottomSafeY,
+                                )
+                                pipX = snapped.x
+                                pipY = snapped.y
+                            },
+                            onDrag = { change, dragAmount ->
+                                change.consume()
+                                val clamped = SirajPipSnapMath.clamp(
+                                    x = pipX + dragAmount.x, y = pipY + dragAmount.y,
+                                    containerWidth = containerW, containerHeight = containerH,
+                                    pipWidth = pipW, pipHeight = pipH,
+                                    marginX = marginX, topSafeY = topSafeY, bottomSafeY = bottomSafeY,
+                                )
+                                pipX = clamped.x
+                                pipY = clamped.y
+                            },
+                        )
+                    },
             ) {
                 SirajVideoSurfaceView(
                     engine = vm.callEngine,
@@ -144,7 +200,11 @@ fun CallScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            AvatarBadge(name = call.peerName.ifBlank { "سراج" }, colorHex = 0xFFD97706L, size = 104.dp)
+            CallVoiceHaloCanvas(
+                active = call.phase == CallPhase.CONNECTED || call.phase == CallPhase.DIALING || call.phase == CallPhase.NEGOTIATING,
+            ) {
+                AvatarBadge(name = call.peerName.ifBlank { "سراج" }, colorHex = 0xFFD97706L, size = 104.dp)
+            }
             Text(
                 text = call.peerName.ifBlank { "مكالمة سراج" },
                 style = MaterialTheme.typography.headlineMedium,

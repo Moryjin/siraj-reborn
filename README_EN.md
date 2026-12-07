@@ -1,13 +1,13 @@
 <div align="center">
 
-<img src="website/assets/icon.png" alt="Siraj Reborn v1.3.0 Icon" width="112" height="112" />
+<img src="website/assets/icon.png" alt="Siraj Reborn v2.0.0 Icon" width="112" height="112" />
 
-<h1>Siraj Reborn — Electric Pulse Messenger (<code>v1.3.0</code>)</h1>
+<h1>Siraj Reborn — Electric Pulse Messenger (<code>v2.0.0</code>)</h1>
 
-<p><strong>Messenger-Style Arabic &amp; English Native Kotlin Client with Fluid RTL Navigation Motion &amp; Consumer-Clean UI, Synced <code>38/38</code> with <a href="https://github.com/Moryjin/siraj">Siraj v6.2.1</a></strong></p>
+<p><strong>60fps Animated Mesh Chat Themes · Live Particle Message Effects (Gift Unwrap, Hearts, Confetti, Fire, Starlight Spoilers) · Spring Swipe-to-Reply &amp; Double-Tap Heart Pop · Chat Streak Flame · Magnetic Call PiP &amp; LAN Radar · Synced <code>38/38</code> with <a href="https://github.com/Moryjin/siraj">Siraj v7.0.0</a></strong></p>
 
 <p>
-  <a href="https://github.com/Moryjin/siraj-reborn/releases/latest"><img src="https://img.shields.io/badge/Download_APK-v1.3.0-0084FF?style=for-the-badge&logo=android&logoColor=white" alt="Download APK v1.3.0" /></a>
+  <a href="https://github.com/Moryjin/siraj-reborn/releases/latest"><img src="https://img.shields.io/badge/Download_APK-v2.0.0-0084FF?style=for-the-badge&logo=android&logoColor=white" alt="Download APK v2.0.0" /></a>
   <a href="https://moryjin.github.io/siraj-reborn/"><img src="https://img.shields.io/badge/Website-Live_Preview-7C3AED?style=for-the-badge&logo=githubpages&logoColor=white" alt="Static UI Preview" /></a>
   <a href="https://github.com/Moryjin/siraj-reborn/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Moryjin/siraj-reborn/ci.yml?branch=main&style=for-the-badge&label=Kotlin%20CI&color=22C55E" alt="CI Status" /></a>
   <img src="https://img.shields.io/badge/Kotlin-2.1.20-7C3AED?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin" />
@@ -18,8 +18,8 @@
 <p>
   <a href="README.md"><strong>اقرأ بالعربية</strong></a> ·
   <a href="https://moryjin.github.io/siraj-reborn/"><strong>Static UI Preview</strong></a> ·
-  <a href="https://github.com/Moryjin/siraj-reborn/releases/latest"><strong>Releases (v1.3.0 APK / AAB)</strong></a> ·
-  <a href="https://github.com/Moryjin/siraj"><strong>Sister App: Siraj v6.2.1</strong></a>
+  <a href="https://github.com/Moryjin/siraj-reborn/releases/latest"><strong>Releases (v2.0.0 APK / AAB)</strong></a> ·
+  <a href="https://github.com/Moryjin/siraj"><strong>Sister App: Siraj v7.0.0</strong></a>
 </p>
 
 <br />
@@ -32,7 +32,17 @@
 
 <p align="center"><img src="docs/images/divider-pulse.svg" alt="" width="100%" /></p>
 
-## Honest Scope, Compatibility & Security Boundaries (`v1.3.0`)
+## What's New in `Siraj Reborn v2.0.0`
+
+- **60fps Animated Mesh Gradient Chat Backdrops**: Breathing ambient color orbs matched to every Reborn chat theme.
+- **Live 60fps Particle Effects Engine**: Haptic Gift Unwrap, rising Hearts/Fire/Confetti particles, and Starlight Particle Spoiler Veil (`SpoilerParticleVeil` + `||spoiler||`).
+- **Spring Swipe-to-Reply & Double-Tap Heart Pop**: Critically-damped horizontal slide with haptic detent + spring-scaled ❤️ pop on double-tap.
+- **Chat Streak Flame (`🔥`)**: Consecutive daily conversation counter pill in the chat header.
+- **Full `Siraj v7.0.0` Upgrades Included**: Magnetically-snapping 4-corner Draggable Call PiP, Call Voice Halo, and 60fps LAN Sonar Radar — while keeping **`38/38 SHA-256 Parity`** 100% GREEN!
+
+---
+
+## Honest Scope, Compatibility & Security Boundaries (`v2.0.0`)
 
 **Siraj Reborn (`com.moryjin.sirajreborn`)** installs side-by-side with **Siraj (`com.app.sirajmessenger`)**, enforces byte-for-byte `38/38` parity across shared security, database, call, and migration files, and runs on the same configurable backend schema.
 

@@ -797,6 +797,9 @@ fun ChatDetailScreen(
     }
 
     val allMessages = chat?.messages.orEmpty()
+    val streakDays = remember(allMessages) {
+        com.app.sirajmessenger.data.model.RebornAnalyticsEngine.computeChatStreakDays(allMessages)
+    }
     val pinnedMessages = remember(allMessages) { allMessages.filter { it.pinned } }
     val displayedMessages = remember(allMessages, showInChatSearch, searchQuery) {
         val visibleBase = allMessages.filterNot { RebornWireCodec.parse(it.text) is ParsedRebornMessage.PollVote }
@@ -818,10 +821,19 @@ fun ChatDetailScreen(
     val headerBg = if (vanishMode) Color(0xFF100A1F) else palette.surface
     val accentTint = if (vanishMode) Color(0xFFA855F7) else chatTheme.accentColor()
 
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(screenBg),
+    ) {
+        com.app.sirajmessenger.ui.components.RebornAnimatedMeshBackdrop(
+            theme = chatTheme,
+            vanishMode = vanishMode,
+            modifier = Modifier.matchParentSize(),
+        )
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(screenBg)
             .statusBarsPadding()
             .imePadding(),
     ) {
@@ -878,6 +890,19 @@ fun ChatDetailScreen(
                             )
                             if (chat?.verified == true) {
                                 Icon(Icons.Rounded.Verified, contentDescription = null, tint = accentTint, modifier = Modifier.size(14.dp))
+                            }
+                            if (streakDays >= 2) {
+                                Surface(
+                                    shape = RoundedCornerShape(999.dp),
+                                    color = Color(0xFFF97316).copy(alpha = 0.16f),
+                                ) {
+                                    Text(
+                                        text = "🔥 $streakDays",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = Color(0xFFF97316),
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
+                                    )
+                                }
                             }
                         }
                         Text(
@@ -1304,6 +1329,7 @@ fun ChatDetailScreen(
                 onQuickReactionLongPress = { vm.sendGiantQuickReaction(chatId) },
             )
         }
+    }
     }
 
     // Message Long-Press Sheet (Messenger Emoji Bar + Reply + Remind Me ⏰ + Edit + Forward + Copy + Pin + Save + Delete)

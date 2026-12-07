@@ -2,12 +2,21 @@ package com.app.sirajmessenger.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -20,6 +29,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -53,18 +63,25 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -80,14 +97,72 @@ import com.app.sirajmessenger.data.model.RebornBubbleNote
 import com.app.sirajmessenger.data.model.RebornChatTheme
 import com.app.sirajmessenger.data.model.RebornMessageEffect
 import com.app.sirajmessenger.data.model.RebornPollTally
+import com.app.sirajmessenger.data.model.SirajSpoilerParser
 import com.app.sirajmessenger.ui.theme.LocalSirajPalette
 import com.app.sirajmessenger.ui.theme.LocalSirajStrings
+import kotlinx.coroutines.delay
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.roundToInt
+import kotlin.math.sin
 
 fun RebornChatTheme.gradientBrush(): Brush = Brush.linearGradient(
     colors = listOf(Color(startColorHex), Color(endColorHex)),
 )
 
 fun RebornChatTheme.accentColor(): Color = Color(accentHex)
+
+/**
+ * Instagram-DM Inspired 60fps Animated Mesh Gradient Chat Theme Backdrop:
+ * Softly breathes dual atmospheric color orbs matching the active conversation theme.
+ */
+@Composable
+fun RebornAnimatedMeshBackdrop(
+    theme: RebornChatTheme,
+    vanishMode: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val infinite = rememberInfiniteTransition(label = "rebornMeshTheme")
+    val drift by infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = (2.0 * PI).toFloat(),
+        animationSpec = infiniteRepeatable(tween(9000, easing = LinearEasing), RepeatMode.Restart),
+        label = "meshDrift",
+    )
+    val c1 = if (vanishMode) Color(0xFF6D28D9) else Color(theme.startColorHex)
+    val c2 = if (vanishMode) Color(0xFF9333EA) else Color(theme.endColorHex)
+
+    Canvas(modifier = modifier.fillMaxSize()) {
+        val orb1 = Offset(
+            x = size.width * (0.22f + 0.14f * cos(drift)),
+            y = size.height * (0.24f + 0.08f * sin(drift)),
+        )
+        val orb2 = Offset(
+            x = size.width * (0.78f - 0.14f * sin(drift)),
+            y = size.height * (0.74f - 0.08f * cos(drift)),
+        )
+        val radius = size.maxDimension * 0.56f
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(c1.copy(alpha = if (vanishMode) 0.16f else 0.09f), Color.Transparent),
+                center = orb1,
+                radius = radius,
+            ),
+            radius = radius,
+            center = orb1,
+        )
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(c2.copy(alpha = if (vanishMode) 0.14f else 0.08f), Color.Transparent),
+                center = orb2,
+                radius = radius,
+            ),
+            radius = radius,
+            center = orb2,
+        )
+    }
+}
 
 /**
  * Messenger signature Active Now + 24h Floating Thought Bubble Notes rail at the top of Chats.
@@ -311,14 +386,29 @@ fun RebornEffectBubbleContent(
     isVanish: Boolean,
 ) {
     val palette = LocalSirajPalette.current
+    val haptic = LocalHapticFeedback.current
     var revealed by remember(effect, text) {
         mutableStateOf(effect != RebornMessageEffect.GIFT_WRAP && effect != RebornMessageEffect.SPOILER)
     }
+    val hasParticles = effect == RebornMessageEffect.HEARTS ||
+        effect == RebornMessageEffect.CONFETTI ||
+        effect == RebornMessageEffect.FIRE ||
+        (effect == RebornMessageEffect.GIFT_WRAP && revealed)
+    val infinite = rememberInfiniteTransition(label = "rebornParticles")
+    val particlePhase by infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(2600, easing = LinearEasing), RepeatMode.Restart),
+        label = "particleCycle",
+    )
 
     when {
         effect == RebornMessageEffect.GIFT_WRAP && !revealed -> {
             Surface(
-                onClick = { revealed = true },
+                onClick = {
+                    revealed = true
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                },
                 shape = RoundedCornerShape(18.dp),
                 color = Color.Transparent,
                 border = BorderStroke(1.5.dp, Color(0xFFF59E0B)),
@@ -348,7 +438,7 @@ fun RebornEffectBubbleContent(
                             color = Color.White,
                         )
                         Text(
-                            text = "اضغط لفتح المفاجأة",
+                            text = "اضغط لفك الشريط وفتح المفاجأة",
                             style = MaterialTheme.typography.bodySmall,
                             color = Color.White.copy(alpha = 0.88f),
                         )
@@ -357,55 +447,58 @@ fun RebornEffectBubbleContent(
             }
         }
 
-        effect == RebornMessageEffect.SPOILER && !revealed -> {
-            Surface(
-                onClick = { revealed = true },
-                shape = RoundedCornerShape(16.dp),
-                color = if (fromMe) Color.White.copy(alpha = 0.16f) else palette.elevated,
-                border = BorderStroke(1.dp, if (fromMe) Color.White.copy(alpha = 0.35f) else palette.border),
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.VisibilityOff,
-                        contentDescription = null,
-                        tint = if (fromMe) Color.White else palette.primary,
-                        modifier = Modifier.size(16.dp),
-                    )
-                    Text(
-                        text = "رسالة مموّهة — اضغط للكشف",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (fromMe) Color.White else palette.text,
-                    )
-                }
-            }
+        effect == RebornMessageEffect.SPOILER -> {
+            SpoilerParticleVeil(
+                secretText = text,
+                textColor = if (fromMe) Color.White else palette.text,
+                particleColor = if (fromMe) Color.White else theme.accentColor(),
+            )
         }
 
         else -> {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                val badge = when (effect) {
-                    RebornMessageEffect.GIFT_WRAP -> "🎁 هدية مفتوحة"
-                    RebornMessageEffect.SPOILER -> "👁️ تم الكشف"
-                    RebornMessageEffect.FIRE -> "🔥 تأثير نار"
-                    RebornMessageEffect.HEARTS -> "❤️ تأثير قلوب"
-                    RebornMessageEffect.CONFETTI -> "🎉 احتفال"
-                    RebornMessageEffect.NONE -> if (isVanish) "⚠️ إخفاء محلي فقط (غير محذوف)" else ""
+            Box {
+                if (hasParticles) {
+                    Canvas(modifier = Modifier.matchParentSize()) {
+                        val paletteColors = when (effect) {
+                            RebornMessageEffect.FIRE -> listOf(Color(0xFFF97316), Color(0xFFFACC15), Color(0xFFEF4444))
+                            RebornMessageEffect.HEARTS -> listOf(Color(0xFFFB7185), Color(0xFFEC4899), Color(0xFFF43F5E))
+                            else -> listOf(Color(0xFFFACC15), Color(0xFF38BDF8), Color(0xFFA855F7), Color(0xFF34D399))
+                        }
+                        for (i in 0 until 14) {
+                            val t = (particlePhase + i * 0.09f) % 1f
+                            val px = size.width * ((i * 29 + 11) % 92 + 4) / 100f + sin(t * 6.28f + i) * 6f
+                            val py = size.height * (1f - t)
+                            val alpha = (1f - abs(t - 0.5f) * 2f).coerceIn(0f, 0.7f)
+                            drawCircle(
+                                color = paletteColors[i % paletteColors.size].copy(alpha = alpha),
+                                radius = (2.2f + (i % 3) * 1.1f),
+                                center = Offset(px.coerceIn(3f, size.width - 3f), py.coerceIn(3f, size.height - 3f)),
+                            )
+                        }
+                    }
                 }
-                if (badge.isNotBlank()) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    val badge = when (effect) {
+                        RebornMessageEffect.GIFT_WRAP -> "🎁 هدية مفتوحة"
+                        RebornMessageEffect.SPOILER -> "👁️ تم الكشف"
+                        RebornMessageEffect.FIRE -> "🔥 تأثير نار حي"
+                        RebornMessageEffect.HEARTS -> "❤️ تأثير قلوب حية"
+                        RebornMessageEffect.CONFETTI -> "🎉 احتفال حي"
+                        RebornMessageEffect.NONE -> if (isVanish) "⚠️ إخفاء محلي فقط (غير محذوف)" else ""
+                    }
+                    if (badge.isNotBlank()) {
+                        Text(
+                            text = badge,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (fromMe) Color.White.copy(alpha = 0.86f) else theme.accentColor(),
+                        )
+                    }
                     Text(
-                        text = badge,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (fromMe) Color.White.copy(alpha = 0.86f) else theme.accentColor(),
+                        text = text,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = if (fromMe) Color.White else palette.text,
                     )
                 }
-                Text(
-                    text = text,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = if (fromMe) Color.White else palette.text,
-                )
             }
         }
     }
@@ -573,20 +666,50 @@ fun MessengerBubbleRow(
         )
     }
 
-    var dragAccum by remember(message.id) { mutableStateOf(0f) }
+    val haptic = LocalHapticFeedback.current
+    var dragAccum by remember(message.id) { mutableFloatStateOf(0f) }
+    var crossedSwipe by remember(message.id) { mutableStateOf(false) }
+    var showHeartBurst by remember(message.id) { mutableStateOf(false) }
+    val animatedSlide by animateFloatAsState(
+        targetValue = dragAccum,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = 420f),
+        label = "rebornSwipeSlide",
+    )
+    val burstScale by animateFloatAsState(
+        targetValue = if (showHeartBurst) 1.35f else 0f,
+        animationSpec = spring(dampingRatio = 0.5f, stiffness = 360f),
+        label = "heartBurstScale",
+    )
+    LaunchedEffect(showHeartBurst) {
+        if (showHeartBurst) {
+            delay(520L)
+            showHeartBurst = false
+        }
+    }
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = topPad, bottom = bottomPad)
+            .offset { IntOffset(animatedSlide.roundToInt(), 0) }
             .pointerInput(message.id) {
                 detectHorizontalDragGestures(
-                    onHorizontalDrag = { _, dragAmount -> dragAccum += dragAmount },
-                    onDragEnd = {
-                        if (kotlin.math.abs(dragAccum) > 72f) onSwipeReply()
-                        dragAccum = 0f
+                    onHorizontalDrag = { _, dragAmount ->
+                        dragAccum = (dragAccum + dragAmount * 0.62f).coerceIn(-84f, 84f)
+                        if (abs(dragAccum) > 64f && !crossedSwipe) {
+                            crossedSwipe = true
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        }
                     },
-                    onDragCancel = { dragAccum = 0f },
+                    onDragEnd = {
+                        if (abs(dragAccum) > 64f) onSwipeReply()
+                        dragAccum = 0f
+                        crossedSwipe = false
+                    },
+                    onDragCancel = {
+                        dragAccum = 0f
+                        crossedSwipe = false
+                    },
                 )
             },
         horizontalArrangement = if (fromMe) Arrangement.End else Arrangement.Start,
@@ -638,17 +761,30 @@ fun MessengerBubbleRow(
                         )
                         .combinedClickable(
                             onClick = {},
-                            onDoubleClick = onDoubleTapReact,
+                            onDoubleClick = {
+                                showHeartBurst = true
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onDoubleTapReact()
+                            },
                             onLongClick = onLongPress,
                         )
                         .padding(horizontal = 14.dp, vertical = 9.dp),
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            text = message.text,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = if (fromMe || vanishMode) Color.White else palette.text,
-                        )
+                        val inlineSpoiler = remember(message.text) { SirajSpoilerParser.parse(message.text) }
+                        if (inlineSpoiler.isSpoiler) {
+                            SpoilerParticleVeil(
+                                secretText = inlineSpoiler.content,
+                                textColor = if (fromMe || vanishMode) Color.White else palette.text,
+                                particleColor = if (fromMe || vanishMode) Color.White else chatTheme.accentColor(),
+                            )
+                        } else {
+                            Text(
+                                text = message.text,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = if (fromMe || vanishMode) Color.White else palette.text,
+                            )
+                        }
                         if (message.editedAtMs != null) {
                             Text(
                                 text = "معدّلة",
@@ -656,6 +792,18 @@ fun MessengerBubbleRow(
                                 color = if (fromMe) Color.White.copy(alpha = 0.72f) else palette.muted,
                             )
                         }
+                    }
+                    if (burstScale > 0.05f) {
+                        Text(
+                            text = "❤️",
+                            fontSize = 26.sp,
+                            modifier = Modifier
+                                .align(Alignment.Center)
+                                .graphicsLayer {
+                                    scaleX = burstScale
+                                    scaleY = burstScale
+                                },
+                        )
                     }
                 }
             }

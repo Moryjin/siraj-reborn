@@ -65,6 +65,7 @@ import com.app.sirajmessenger.data.lan.SIRAJ_LAN_PORT
 import com.app.sirajmessenger.data.offline.OfflineTransportKind
 import com.app.sirajmessenger.data.qr.ParsedSirajInvite
 import com.app.sirajmessenger.data.qr.QrCodeUtils
+import com.app.sirajmessenger.ui.components.LiveLanSonarRadarCanvas
 import com.app.sirajmessenger.ui.components.SirajQrShareCard
 import com.app.sirajmessenger.ui.components.SirajTopBar
 import com.app.sirajmessenger.ui.components.StatusChip
@@ -636,6 +637,10 @@ fun LanRoomScreen(
                                 Icon(Icons.Rounded.Radar, contentDescription = null, tint = palette.mint, modifier = Modifier.size(19.dp))
                                 Text("الغرف القريبة المكتشفة تلقائياً", style = MaterialTheme.typography.titleMedium, color = palette.text)
                             }
+                            LiveLanSonarRadarCanvas(
+                                peerCount = room.discoveredRooms.size,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
                             if (room.discoveredRooms.isEmpty()) {
                                 Text(
                                     "يبحث سراج تلقائياً عن غرف مفتوحة على نفس شبكة Wi-Fi…",

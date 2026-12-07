@@ -1,13 +1,13 @@
 <div align="center">
 
-<img src="website/assets/icon.png" alt="Siraj Reborn v1.3.0 Icon" width="112" height="112" />
+<img src="website/assets/icon.png" alt="Siraj Reborn v2.0.0 Icon" width="112" height="112" />
 
-<h1>Siraj Reborn — سراج ريبورن (<code>v1.3.0</code>)</h1>
+<h1>Siraj Reborn — سراج ريبورن (<code>v2.0.0</code>)</h1>
 
-<p><strong>واجهة مراسلة عربية بنمط مسنجر («Electric Pulse Messenger») بانتقالات شاشة سلسة تدعم RTL وتجربة مستخدم صافية، مبنية بـ <code>Kotlin 2.1.20</code> و<code>Jetpack Compose</code> ومتكاملة مع <a href="https://github.com/Moryjin/siraj">Siraj v6.2.1</a></strong></p>
+<p><strong>إصدار «النبض الحي v2.0» · خلفيات Mesh Gradient متنفسة 60fps · جزيئات تأثيرات الهدايا والقلوب والاحتفال والنار · سحب للرد نابضي وانفجار قلب بالضغط المزدوج · شعلة استمرارية المحادثة · رسائل مخفية <code>||Spoiler||</code> · نافذة فيديو <code>PiP</code> مغناطيسية ورادار <code>LAN</code> · متطابق <code>38/38</code> مع <a href="https://github.com/Moryjin/siraj">Siraj v7.0.0</a></strong></p>
 
 <p>
-  <a href="https://github.com/Moryjin/siraj-reborn/releases/latest"><img src="https://img.shields.io/badge/Download_APK-v1.3.0-0084FF?style=for-the-badge&logo=android&logoColor=white" alt="Download APK v1.3.0" /></a>
+  <a href="https://github.com/Moryjin/siraj-reborn/releases/latest"><img src="https://img.shields.io/badge/Download_APK-v2.0.0-0084FF?style=for-the-badge&logo=android&logoColor=white" alt="Download APK v2.0.0" /></a>
   <a href="https://moryjin.github.io/siraj-reborn/"><img src="https://img.shields.io/badge/Website-Live_Preview-7C3AED?style=for-the-badge&logo=githubpages&logoColor=white" alt="Static UI Preview" /></a>
   <a href="https://github.com/Moryjin/siraj-reborn/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Moryjin/siraj-reborn/ci.yml?branch=main&style=for-the-badge&label=Kotlin%20CI&color=22C55E" alt="CI Status" /></a>
   <img src="https://img.shields.io/badge/Kotlin-2.1.20-7C3AED?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin" />
@@ -16,7 +16,7 @@
 </p>
 
 <p>
-  <a href="https://github.com/Moryjin/siraj-reborn/releases/latest"><strong>تحميل الإصدار v1.3.0 (APK / AAB)</strong></a> ·
+  <a href="https://github.com/Moryjin/siraj-reborn/releases/latest"><strong>تحميل الإصدار v2.0.0 (APK / AAB)</strong></a> ·
   <a href="https://moryjin.github.io/siraj-reborn/"><strong>الموقع التعريفي</strong></a> ·
   <a href="README_EN.md"><strong>English README</strong></a> ·
   <a href="https://github.com/Moryjin/siraj"><strong>المشروع الشقيق Siraj</strong></a>
@@ -43,7 +43,17 @@
 
 ---
 
-## نظرة عامة على `Siraj Reborn v1.2.0` والتوافق الفعلي مع `Siraj v6.2.0`
+## الجديد في `Siraj Reborn v2.0.0` (إصدار النبض الحي)
+
+- **خلفيات ثيمات `Mesh Gradient` متنفسة (`60fps`)**: تدرّج حي يتنفس خلف المحادثة بألوان كل ثيم من ثيمات `Reborn` الثمانية.
+- **محرّك جزيئات تأثيرات الرسائل (`60fps`)**: فتح الهدايا المغلّفة بالاهتزاز اللمسي، قلوب واحتفالات وجمر نار متصاعدة، وغبار نجوم للرسائل المخفية (`SpoilerParticleVeil` + `||spoiler||`).
+- **سحب للرد نابضي + انفجار ❤️ بالضغط المزدوج**: حركة سحب بفيزياء نابضية مع عتبة لمسية، وتفاعل قلب نابض وسط الفقاعة عند النقر المزدوج.
+- **شعلة استمرارية المحادثة (`🔥 Streak`)**: شارة تلقائية تظهر في رأس المحادثة عند التواصل لأيام متتالية.
+- **مزايا `Siraj v7.0.0` مدمجة بالكامل**: نافذة مكالمات فيديو `PiP` مغناطيسية قابلة للسحب، هالة صوت للمكالمات، ورادار السونار الحي لغرف `LAN` مع بقاء التطابق الأمني `38/38 SHA-256` سليماً 100%.
+
+---
+
+## نظرة عامة على `Siraj Reborn v2.0.0` والتوافق الفعلي مع `Siraj v7.0.0`
 
 **سراج ريبورن (`com.moryjin.sirajreborn`)** تطبيق أندرويد مستقل يُثبّت بجانب **`Siraj` (`com.app.sirajmessenger`)** ويتصل بنفس مخطط `Supabase` (المهاجرات `0001..0009` + `0011` الاختياري للتحصين، مع إمكانية تغيير عنوان الخادم من الإعدادات).
 

@@ -237,4 +237,25 @@ object RebornAnalyticsEngine {
             openQuestions = questions,
         )
     }
+
+    /**
+     * Computes consecutive daily messaging streak (days with >=1 message ending on latest active day).
+     */
+    fun computeChatStreakDays(messages: List<ChatMessage>): Int {
+        val dayIndices = messages
+            .filter { it.createdAtMs > 0L }
+            .map { it.createdAtMs / 86_400_000L }
+            .distinct()
+            .sortedDescending()
+        if (dayIndices.isEmpty()) return 0
+        var streak = 1
+        for (i in 0 until dayIndices.lastIndex) {
+            if (dayIndices[i] - dayIndices[i + 1] == 1L) {
+                streak += 1
+            } else {
+                break
+            }
+        }
+        return streak
+    }
 }
