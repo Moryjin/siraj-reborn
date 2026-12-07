@@ -5,6 +5,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.pm.PackageManager
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -12,10 +13,10 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.core.content.ContextCompat
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -33,6 +34,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -42,41 +44,44 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Forward
 import androidx.compose.material.icons.automirrored.rounded.Reply
-import androidx.compose.material.icons.rounded.AttachFile
+import androidx.compose.material.icons.rounded.Alarm
+import androidx.compose.material.icons.rounded.Archive
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.BookmarkBorder
+import androidx.compose.material.icons.rounded.BubbleChart
 import androidx.compose.material.icons.rounded.Call
-import androidx.compose.material.icons.rounded.CloudDone
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.Groups
-import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.Mic
-import androidx.compose.material.icons.rounded.NotificationsOff
+import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material.icons.rounded.PushPin
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.Timer
-import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Unarchive
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material.icons.rounded.VisibilityOff
-import androidx.compose.material.icons.rounded.WifiTethering
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
@@ -96,6 +101,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
@@ -104,6 +110,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import com.app.sirajmessenger.SirajViewModel
 import com.app.sirajmessenger.data.model.CallType
 import com.app.sirajmessenger.data.model.ChatMessage
@@ -120,63 +127,70 @@ import com.app.sirajmessenger.data.model.normalizeSirajHandle
 import com.app.sirajmessenger.ui.components.ActiveNowAndBubbleNotesRail
 import com.app.sirajmessenger.ui.components.AvatarBadge
 import com.app.sirajmessenger.ui.components.LanternEmptyCard
+import com.app.sirajmessenger.ui.components.MessengerBubbleRow
+import com.app.sirajmessenger.ui.components.RebornContactShareCard
 import com.app.sirajmessenger.ui.components.RebornEffectBubbleContent
+import com.app.sirajmessenger.ui.components.RebornLocationCard
 import com.app.sirajmessenger.ui.components.RebornMessengerComposer
 import com.app.sirajmessenger.ui.components.RebornPollCard
+import com.app.sirajmessenger.ui.components.RebornStickerCard
+import com.app.sirajmessenger.ui.components.RebornViewOnceCard
 import com.app.sirajmessenger.ui.components.SeenPeerAvatarDot
-import com.app.sirajmessenger.ui.components.SirajChatComposer
 import com.app.sirajmessenger.ui.components.SirajDateDivider
-import com.app.sirajmessenger.ui.components.SirajIconTile
-import com.app.sirajmessenger.ui.components.SirajQrShareCard
-import com.app.sirajmessenger.ui.components.accentColor
-import com.app.sirajmessenger.ui.components.gradientBrush
-import kotlinx.coroutines.launch
-import com.app.sirajmessenger.ui.components.SirajMessageBubble
 import com.app.sirajmessenger.ui.components.SirajPinnedBanner
 import com.app.sirajmessenger.ui.components.SirajPrimaryButton
+import com.app.sirajmessenger.ui.components.SirajQrShareCard
 import com.app.sirajmessenger.ui.components.SirajSearchField
 import com.app.sirajmessenger.ui.components.SirajSecondaryButton
 import com.app.sirajmessenger.ui.components.SirajStatusBanner
-import com.app.sirajmessenger.ui.components.StatusChip
+import com.app.sirajmessenger.ui.components.accentColor
+import com.app.sirajmessenger.ui.components.gradientBrush
 import com.app.sirajmessenger.ui.theme.LocalSirajPalette
 import com.app.sirajmessenger.ui.theme.LocalSirajStrings
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-private val QUICK_REACTIONS = listOf("❤️", "👍", "✨", "😂", "🔥", "🤲")
+private val QUICK_REACTIONS = listOf("❤️", "😂", "😮", "😢", "😡", "👍")
 
-internal fun isSameDay(aMs: Long, bMs: Long): Boolean {
-    val calA = Calendar.getInstance().apply { timeInMillis = aMs }
-    val calB = Calendar.getInstance().apply { timeInMillis = bMs }
-    return calA.get(Calendar.YEAR) == calB.get(Calendar.YEAR) &&
-        calA.get(Calendar.DAY_OF_YEAR) == calB.get(Calendar.DAY_OF_YEAR)
+private fun isSameDay(aMs: Long, bMs: Long): Boolean {
+    val ca = Calendar.getInstance().apply { timeInMillis = aMs }
+    val cb = Calendar.getInstance().apply { timeInMillis = bMs }
+    return ca.get(Calendar.YEAR) == cb.get(Calendar.YEAR) &&
+        ca.get(Calendar.DAY_OF_YEAR) == cb.get(Calendar.DAY_OF_YEAR)
 }
 
-internal fun shouldGroupMessages(first: ChatMessage?, second: ChatMessage?): Boolean {
-    if (first == null || second == null) return false
-    if (first.fromMe != second.fromMe) return false
-    if (!isSameDay(first.createdAtMs, second.createdAtMs)) return false
-    return kotlin.math.abs(second.createdAtMs - first.createdAtMs) <= 3 * 60_000L
+internal fun shouldGroupMessages(a: ChatMessage?, b: ChatMessage?): Boolean {
+    if (a == null || b == null) return false
+    if (a.fromMe != b.fromMe) return false
+    if (!isSameDay(a.createdAtMs, b.createdAtMs)) return false
+    return kotlin.math.abs(b.createdAtMs - a.createdAtMs) <= 3 * 60_000L
 }
 
 internal fun formatDateHeader(
-    timestampMs: Long,
-    todayLabel: String,
-    yesterdayLabel: String,
+    ms: Long,
+    today: String,
+    yesterday: String,
     nowMs: Long = System.currentTimeMillis(),
 ): String {
-    if (isSameDay(timestampMs, nowMs)) return todayLabel
-    val yesterday = nowMs - 24 * 60 * 60_000L
-    if (isSameDay(timestampMs, yesterday)) return yesterdayLabel
-    return SimpleDateFormat("d MMM yyyy", Locale.getDefault()).format(Date(timestampMs))
+    if (isSameDay(ms, nowMs)) return today
+    if (isSameDay(ms, nowMs - 86_400_000L)) return yesterday
+    return SimpleDateFormat("d MMMM yyyy", Locale.getDefault()).format(Date(ms))
 }
 
+/**
+ * 1:1 Authentic Facebook Messenger Chats Screen:
+ * [☰ Drawer] [الدردشات] ... [👥] [✏️ New Message]
+ * -> Soft Pill Search -> Active Now & 24h Bubble Notes Rail -> Compact Folder Chips -> Borderless Edge-to-Edge Chat Rows
+ */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun ChatsScreen(
     vm: SirajViewModel,
+    initialFilter: String = "all",
+    onOpenDrawer: () -> Unit = {},
     onOpenChat: (String) -> Unit,
     onOpenAddFriend: () -> Unit,
     onOpenLan: () -> Unit,
@@ -189,13 +203,14 @@ fun ChatsScreen(
     val strings = LocalSirajStrings.current
     val state by vm.state.collectAsState()
     val cloudSignedIn by vm.cloudSignedIn.collectAsState()
-    val syncing by vm.syncingInbox.collectAsState()
     val pendingOutbox by vm.pendingOutboxCount.collectAsState()
     val chatCustomizations by vm.chatCustomizations.collectAsState()
     val bubbleNotes by vm.bubbleNotes.collectAsState()
+    val reminders by vm.reminders.collectAsState()
+    val scheduledMessages by vm.scheduledMessages.collectAsState()
 
     var query by remember { mutableStateOf("") }
-    var filter by remember { mutableStateOf("all") }
+    var filter by remember(initialFilter) { mutableStateOf(initialFilter) }
     var sheetChat by remember { mutableStateOf<ChatThread?>(null) }
     var showCreateGroup by remember { mutableStateOf(false) }
     var showBubbleNoteSheet by remember { mutableStateOf(false) }
@@ -205,24 +220,30 @@ fun ChatsScreen(
     val myBubbleNote = notesByHandle[myHandle]
 
     val blockedSet = remember(state.blockedHandles) { state.blockedHandles.map { it.lowercase() }.toSet() }
-    val visibleChats = remember(state.chats, blockedSet, query, filter) {
+    val visibleChats = remember(state.chats, blockedSet, query, filter, chatCustomizations) {
         state.chats
             .filter { !it.hidden && it.handle.lowercase() !in blockedSet }
-            .filter {
+            .filter { chat ->
+                val custom = chatCustomizations[chat.id]
+                val archived = custom?.archivedChat == true
                 when (filter) {
-                    "unread" -> it.unreadCount > 0
-                    "muted" -> it.muted
-                    else -> true
+                    "archived" -> archived
+                    "unread" -> !archived && chat.unreadCount > 0
+                    "groups" -> !archived && chat.isGroup
+                    "pinned" -> !archived && custom?.pinnedChat == true
+                    else -> !archived
                 }
             }
-            .filter {
+            .filter { chat ->
                 val q = query.trim().lowercase()
+                val nick = chatCustomizations[chat.id]?.nickname.orEmpty().lowercase()
                 q.isEmpty() ||
-                    it.name.lowercase().contains(q) ||
-                    it.handle.lowercase().contains(q) ||
-                    it.lastMessage.lowercase().contains(q) ||
-                    it.draftText.lowercase().contains(q)
+                    chat.name.lowercase().contains(q) ||
+                    nick.contains(q) ||
+                    chat.handle.lowercase().contains(q) ||
+                    chat.lastMessage.lowercase().contains(q)
             }
+            .sortedByDescending { chat -> if (chatCustomizations[chat.id]?.pinnedChat == true) 1 else 0 }
     }
 
     Box(
@@ -232,137 +253,90 @@ fun ChatsScreen(
             .statusBarsPadding(),
     ) {
         LazyColumn(
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 96.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(top = 6.dp, bottom = 92.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
+            // 1. Pure Facebook Messenger Top Bar (☰ + Bold Title + Circular Group & Compose Pencil Buttons)
             item {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        IconButton(
+                            onClick = onOpenDrawer,
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(palette.elevated),
                         ) {
-                            Text(strings.tabChats, style = MaterialTheme.typography.headlineMedium, color = palette.text)
-                            Surface(
-                                onClick = { if (cloudSignedIn) vm.syncCloudInbox() else onOpenAccount() },
-                                shape = RoundedCornerShape(99.dp),
-                                color = if (cloudSignedIn) palette.mintSoft else palette.primarySoft,
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                ) {
-                                    Icon(
-                                        imageVector = if (syncing) Icons.Rounded.Sync else Icons.Rounded.CloudDone,
-                                        contentDescription = null,
-                                        tint = if (cloudSignedIn) palette.mint else palette.primary,
-                                        modifier = Modifier.size(13.dp),
-                                    )
-                                    Text(
-                                        text = if (cloudSignedIn) strings.cloudConnected else strings.standaloneMode,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = if (cloudSignedIn) palette.mint else palette.primary,
-                                    )
-                                }
-                            }
+                            Icon(Icons.Rounded.Menu, contentDescription = "القائمة", tint = palette.text, modifier = Modifier.size(22.dp))
                         }
-                        if (state.profile.sirajId.isNotBlank()) {
-                            Text(
-                                text = "@${state.profile.sirajId}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = palette.muted,
-                            )
+                        Column {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                Text(
+                                    text = strings.tabChats,
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = palette.text,
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .size(9.dp)
+                                        .clip(CircleShape)
+                                        .background(if (cloudSignedIn) Color(0xFF22C55E) else palette.primary)
+                                        .clickable { if (cloudSignedIn) vm.syncCloudInbox() else onOpenAccount() },
+                                )
+                            }
                         }
                     }
 
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        SirajIconTile(
-                            icon = Icons.Rounded.Groups,
-                            contentDescription = "إنشاء أو انضمام لمجموعة",
-                            tint = palette.primary,
+                        IconButton(
                             onClick = { showCreateGroup = true },
-                        )
-                        SirajIconTile(
-                            icon = Icons.Rounded.Search,
-                            contentDescription = strings.searchGlobalTitle,
-                            onClick = onOpenSearch,
-                        )
-                        Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(16.dp))
-                                .clickable(onClick = onOpenProfile),
+                                .size(38.dp)
+                                .clip(CircleShape)
+                                .background(palette.elevated),
                         ) {
-                            AvatarBadge(
-                                name = state.profile.name.ifBlank { strings.appName },
-                                colorHex = 0xFFD97706L,
-                                size = 46.dp,
-                            )
+                            Icon(Icons.Rounded.Groups, contentDescription = "مجموعة جديدة", tint = palette.text, modifier = Modifier.size(20.dp))
+                        }
+                        IconButton(
+                            onClick = onOpenAddFriend,
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(CircleShape)
+                                .background(palette.elevated),
+                        ) {
+                            Icon(Icons.Rounded.Edit, contentDescription = "رسالة جديدة", tint = palette.text, modifier = Modifier.size(20.dp))
                         }
                     }
                 }
             }
 
-            if (pendingOutbox > 0) {
-                item {
-                    Surface(
-                        onClick = { vm.retryOfflineOutbox() },
-                        shape = RoundedCornerShape(14.dp),
-                        color = palette.primarySoft,
-                        border = BorderStroke(1.dp, palette.primary.copy(alpha = 0.45f)),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            Icon(Icons.Rounded.CloudUpload, contentDescription = null, tint = palette.primary, modifier = Modifier.size(18.dp))
-                            Text(
-                                text = "${strings.outboxPending(pendingOutbox)} · ${strings.retryOutbox}",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = palette.primary,
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                    }
+            // 2. Messenger Soft Pill Search Bar
+            item {
+                Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                    SirajSearchField(
+                        query = query,
+                        onQueryChange = { query = it },
+                        placeholder = "بحث في الدردشات والرسائل...",
+                    )
                 }
             }
 
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    QuickDockTile(Icons.Rounded.PersonAdd, strings.quickAddFriend, palette.primary, Modifier.weight(1f), onOpenAddFriend)
-                    QuickDockTile(Icons.Rounded.WifiTethering, strings.quickLan, palette.mint, Modifier.weight(1f), onOpenLan)
-                    QuickDockTile(Icons.Rounded.Bookmark, strings.quickNotes, palette.primary, Modifier.weight(1f)) {
-                        val notesId = vm.openSelfNotes()
-                        onOpenChat(notesId)
-                    }
-                    QuickDockTile(Icons.Rounded.Lock, strings.quickVault, palette.muted, Modifier.weight(1f), onOpenVault)
-                }
-            }
-
-            item {
-                SirajSearchField(
-                    query = query,
-                    onQueryChange = { query = it },
-                    placeholder = strings.searchPlaceholder,
-                )
-            }
-
-            // Messenger Active Now & 24h Floating Thought Bubble Notes Rail
+            // 3. Messenger Signature Active Now & 24h Floating Thought Bubble Notes Rail
             item(key = "__active_rail__") {
                 ActiveNowAndBubbleNotesRail(
                     myName = state.profile.name.ifBlank { strings.appName },
                     myNote = myBubbleNote,
-                    chats = visibleChats,
+                    chats = state.chats.filter { !it.hidden && chatCustomizations[it.id]?.archivedChat != true },
                     notesByHandle = notesByHandle,
                     nicknameForChat = { id -> chatCustomizations[id]?.nickname.orEmpty() },
                     onEditMyNote = { showBubbleNoteSheet = true },
@@ -373,181 +347,266 @@ fun ChatsScreen(
                 )
             }
 
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(
-                        "all" to strings.filterAll,
-                        "unread" to strings.filterUnread,
-                        "muted" to strings.filterMuted,
-                    ).forEach { (id, lbl) ->
-                        val active = filter == id
-                        Surface(
-                            onClick = { filter = id },
-                            shape = RoundedCornerShape(99.dp),
-                            color = if (active) palette.primary else palette.surface,
-                            border = if (active) null else BorderStroke(1.dp, palette.border),
+            // Optional Offline Outbox Banner
+            if (pendingOutbox > 0) {
+                item {
+                    Surface(
+                        onClick = { vm.retryOfflineOutbox() },
+                        shape = RoundedCornerShape(14.dp),
+                        color = palette.primarySoft,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 4.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
+                            Icon(Icons.Rounded.CloudUpload, contentDescription = null, tint = palette.primary, modifier = Modifier.size(18.dp))
                             Text(
-                                text = lbl,
+                                text = "${strings.outboxPending(pendingOutbox)} · ${strings.retryOutbox}",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = if (active) palette.primaryInk else palette.muted,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                                color = palette.primary,
                             )
                         }
                     }
                 }
             }
 
+            // Active Reminders / Scheduled Messages compact strip (when any exist!)
+            if (reminders.isNotEmpty() || scheduledMessages.isNotEmpty()) {
+                item {
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        items(reminders.take(4), key = { it.id }) { rem ->
+                            Surface(
+                                onClick = { onOpenChat(rem.chatId) },
+                                shape = RoundedCornerShape(14.dp),
+                                color = palette.primarySoft,
+                                border = BorderStroke(1.dp, palette.primary.copy(alpha = 0.4f)),
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    Icon(Icons.Rounded.Alarm, contentDescription = null, tint = palette.primary, modifier = Modifier.size(15.dp))
+                                    Text("${rem.chatName}: ${rem.previewText.take(26)}", style = MaterialTheme.typography.labelSmall, color = palette.text)
+                                    Icon(
+                                        Icons.Rounded.Close,
+                                        contentDescription = "إغلاق",
+                                        tint = palette.muted,
+                                        modifier = Modifier
+                                            .size(14.dp)
+                                            .clickable { vm.dismissReminder(rem.id) },
+                                    )
+                                }
+                            }
+                        }
+                        if (scheduledMessages.isNotEmpty()) {
+                            item {
+                                Surface(
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = palette.elevated,
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                    ) {
+                                        Icon(Icons.Rounded.Schedule, contentDescription = null, tint = Color(0xFFF59E0B), modifier = Modifier.size(15.dp))
+                                        Text("${scheduledMessages.size} رسالة مجدولة", style = MaterialTheme.typography.labelSmall, color = palette.text)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 4. Compact Messenger Chat Folders Strip
+            item {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    val folders = listOf(
+                        "all" to "الكل",
+                        "unread" to "غير مقروءة",
+                        "groups" to "المجموعات",
+                        "pinned" to "المثبّتة",
+                        "archived" to "الأرشيف",
+                    )
+                    items(folders) { (id, lbl) ->
+                        val active = filter == id
+                        Surface(
+                            onClick = { filter = id },
+                            shape = RoundedCornerShape(999.dp),
+                            color = if (active) palette.primarySoft else palette.elevated,
+                        ) {
+                            Text(
+                                text = lbl,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                color = if (active) palette.primary else palette.muted,
+                                modifier = Modifier.padding(horizontal = 13.dp, vertical = 6.dp),
+                            )
+                        }
+                    }
+                }
+            }
+
+            // 5. Flat Edge-to-Edge Borderless Messenger Chat List Rows
             if (visibleChats.isEmpty()) {
                 item {
-                    LanternEmptyCard(
-                        icon = Icons.Rounded.Forum,
-                        title = strings.noChatsTitle,
-                        description = strings.noChatsDesc,
-                        actions = {
-                            SirajPrimaryButton(
-                                text = strings.startChatCta,
-                                icon = Icons.Rounded.PersonAdd,
-                                onClick = onOpenAddFriend,
-                            )
-                            SirajSecondaryButton(
-                                text = strings.openNotesCta,
-                                icon = Icons.Rounded.Bookmark,
-                                onClick = {
-                                    val notesId = vm.openSelfNotes()
-                                    onOpenChat(notesId)
-                                },
-                            )
-                        },
-                    )
+                    Box(modifier = Modifier.padding(16.dp)) {
+                        LanternEmptyCard(
+                            icon = Icons.Rounded.Forum,
+                            title = if (filter == "archived") "لا توجد دردشات مؤرشفة" else strings.noChatsTitle,
+                            description = if (filter == "archived") "اضغط مطوّلاً على أي محادثة لأرشفتها وإبقاء قائمتك نظيفة." else strings.noChatsDesc,
+                            actions = {
+                                SirajPrimaryButton(
+                                    text = strings.startChatCta,
+                                    icon = Icons.Rounded.PersonAdd,
+                                    onClick = onOpenAddFriend,
+                                )
+                                SirajSecondaryButton(
+                                    text = strings.openNotesCta,
+                                    icon = Icons.Rounded.Bookmark,
+                                    onClick = {
+                                        val notesId = vm.openSelfNotes()
+                                        onOpenChat(notesId)
+                                    },
+                                )
+                            },
+                        )
+                    }
                 }
             } else {
                 items(visibleChats, key = { it.id }) { chat ->
                     val custom = chatCustomizations[chat.id]
                     val displayName = custom?.nickname?.takeIf { it.isNotBlank() } ?: chat.name
+                    val isUnread = chat.unreadCount > 0
                     val prettyLastMsg = RebornWireCodec.formatPreview(chat.lastMessage)
-                    Surface(
-                        shape = RoundedCornerShape(20.dp),
-                        color = palette.surface,
-                        border = BorderStroke(1.dp, if (custom?.vanishModeEnabled == true) Color(0xFF7C3AED).copy(alpha = 0.55f) else palette.border),
+                    val lastMsgFromMe = chat.messages.lastOrNull()?.fromMe == true
+
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(20.dp))
                             .combinedClickable(
                                 onClick = {
                                     vm.markChatRead(chat.id)
                                     onOpenChat(chat.id)
                                 },
                                 onLongClick = { sheetChat = chat },
-                            ),
+                            )
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(13.dp),
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            Box {
-                                AvatarBadge(name = displayName, colorHex = chat.avatarColorHex, size = 50.dp)
-                                if (chat.isCloud) {
-                                    Box(
-                                        modifier = Modifier
-                                            .align(Alignment.BottomEnd)
-                                            .size(13.dp)
-                                            .clip(CircleShape)
-                                            .background(palette.surface)
-                                            .padding(2.dp)
-                                            .clip(CircleShape)
-                                            .background(palette.mint),
-                                    )
-                                }
+                        // 56dp Messenger Avatar + Optional Vanish Violet Ring + Green Active Dot
+                        Box(modifier = Modifier.size(56.dp)) {
+                            Box(
+                                modifier = Modifier
+                                    .size(56.dp)
+                                    .clip(CircleShape)
+                                    .then(
+                                        if (custom?.vanishModeEnabled == true) {
+                                            Modifier.border(2.dp, Color(0xFFA855F7), CircleShape).padding(2.dp)
+                                        } else Modifier,
+                                    ),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                AvatarBadge(name = displayName, colorHex = chat.avatarColorHex, size = 54.dp)
                             }
-                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                                ) {
-                                    Text(
-                                        text = displayName,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = palette.text,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f, fill = false),
-                                    )
-                                    if (chat.verified) {
-                                        Icon(Icons.Rounded.Verified, contentDescription = null, tint = palette.mint, modifier = Modifier.size(15.dp))
-                                    }
-                                    if (custom?.vanishModeEnabled == true) {
-                                        Icon(Icons.Rounded.VisibilityOff, contentDescription = null, tint = Color(0xFFA855F7), modifier = Modifier.size(14.dp))
-                                    }
-                                    if (chat.muted) {
-                                        Icon(Icons.Rounded.NotificationsOff, contentDescription = null, tint = palette.muted, modifier = Modifier.size(14.dp))
-                                    }
-                                }
-                                if (chat.draftText.isNotBlank()) {
-                                    Text(
-                                        text = "${strings.draftPrefix}${chat.draftText}",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = palette.primary,
-                                        fontWeight = FontWeight.SemiBold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                } else {
-                                    Text(
-                                        text = prettyLastMsg.ifBlank { chat.handle },
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = palette.muted,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
+                            if (chat.isCloud) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.BottomEnd)
+                                        .size(15.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(0xFF22C55E))
+                                        .border(2.5.dp, palette.background, CircleShape),
+                                )
                             }
-                            Column(
-                                horizontalAlignment = Alignment.End,
-                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                        }
+
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
                             ) {
                                 Text(
-                                    text = chat.updatedAtLabel,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = if (chat.unreadCount > 0) palette.primary else palette.muted,
+                                    text = displayName,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = if (isUnread) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                    color = palette.text,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false),
                                 )
-                                if (chat.unreadCount > 0) {
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(CircleShape)
-                                            .background(palette.primary)
-                                            .padding(horizontal = 7.dp, vertical = 2.dp),
-                                    ) {
-                                        Text(
-                                            text = if (chat.unreadCount > 99) "99+" else chat.unreadCount.toString(),
-                                            color = palette.primaryInk,
-                                            fontSize = 10.sp,
-                                            fontWeight = FontWeight.Bold,
-                                        )
-                                    }
+                                if (chat.verified) {
+                                    Icon(Icons.Rounded.Verified, contentDescription = null, tint = palette.primary, modifier = Modifier.size(15.dp))
+                                }
+                                if (custom?.pinnedChat == true) {
+                                    Icon(Icons.Rounded.PushPin, contentDescription = null, tint = palette.primary, modifier = Modifier.size(13.dp))
+                                }
+                                if (custom?.vanishModeEnabled == true) {
+                                    Icon(Icons.Rounded.VisibilityOff, contentDescription = null, tint = Color(0xFFA855F7), modifier = Modifier.size(13.dp))
+                                }
+                                if (chat.muted) {
+                                    Icon(Icons.Rounded.NotificationsOff, contentDescription = null, tint = palette.muted, modifier = Modifier.size(13.dp))
                                 }
                             }
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                val preview = if (chat.draftText.isNotBlank()) {
+                                    "${strings.draftPrefix}${chat.draftText}"
+                                } else {
+                                    (if (lastMsgFromMe) "أنت: " else "") + prettyLastMsg.ifBlank { chat.handle }
+                                }
+                                Text(
+                                    text = preview,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = if (isUnread) FontWeight.Bold else FontWeight.Normal,
+                                    color = if (chat.draftText.isNotBlank()) palette.primary else if (isUnread) palette.text else palette.muted,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false),
+                                )
+                                Text(
+                                    text = "· ${chat.updatedAtLabel}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = palette.muted,
+                                )
+                            }
+                        }
+
+                        // Trailing Messenger Signature Status: Blue Unread Dot OR Mini Seen Peer Avatar!
+                        if (isUnread) {
+                            Box(
+                                modifier = Modifier
+                                    .size(12.dp)
+                                    .clip(CircleShape)
+                                    .background(palette.primary),
+                            )
+                        } else if (lastMsgFromMe) {
+                            SeenPeerAvatarDot(peerName = displayName, avatarColorHex = chat.avatarColorHex)
                         }
                     }
                 }
             }
         }
-
-        FloatingActionButton(
-            onClick = onOpenAddFriend,
-            containerColor = palette.primary,
-            contentColor = palette.primaryInk,
-            shape = RoundedCornerShape(18.dp),
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(end = 18.dp, bottom = 18.dp),
-        ) {
-            Icon(Icons.Rounded.PersonAdd, contentDescription = strings.quickAddFriend)
-        }
     }
 
+    // Long-press Messenger Chat Row Action Sheet (Pin, Archive, Bubble, Mute, Vault, Delete)
     sheetChat?.let { target ->
+        val cCustom = chatCustomizations[target.id]
         ModalBottomSheet(
             onDismissRequest = { sheetChat = null },
             containerColor = palette.surface,
@@ -559,9 +618,31 @@ fun ChatsScreen(
                     .padding(bottom = 26.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Text(target.name, style = MaterialTheme.typography.titleLarge, color = palette.text)
-                Text(target.handle, style = MaterialTheme.typography.bodySmall, color = palette.muted)
-                Spacer(Modifier.height(10.dp))
+                Text(cCustom?.nickname?.takeIf { it.isNotBlank() } ?: target.name, style = MaterialTheme.typography.titleLarge, color = palette.text)
+                Spacer(Modifier.height(6.dp))
+                SheetActionRow(
+                    icon = Icons.Rounded.PushPin,
+                    title = if (cCustom?.pinnedChat == true) "إلغاء تثبيت المحادثة" else "تثبيت المحادثة بالأعلى",
+                    tint = palette.primary,
+                ) {
+                    vm.toggleChatPinned(target.id)
+                    sheetChat = null
+                }
+                SheetActionRow(
+                    icon = if (cCustom?.archivedChat == true) Icons.Rounded.Unarchive else Icons.Rounded.Archive,
+                    title = if (cCustom?.archivedChat == true) "إخراج من الأرشيف" else "أرشفة المحادثة",
+                ) {
+                    vm.toggleChatArchived(target.id)
+                    sheetChat = null
+                }
+                SheetActionRow(
+                    icon = Icons.Rounded.BubbleChart,
+                    title = "فتح كفقاعة دردشة عائمة (Bubble)",
+                    tint = palette.primary,
+                ) {
+                    vm.openChatBubble(target)
+                    sheetChat = null
+                }
                 SheetActionRow(
                     icon = if (target.muted) Icons.Rounded.NotificationsActive else Icons.Rounded.NotificationsOff,
                     title = if (target.muted) strings.unmuteChat else strings.muteChat,
@@ -607,48 +688,7 @@ fun ChatsScreen(
 }
 
 @Composable
-private fun QuickDockTile(
-    icon: ImageVector,
-    label: String,
-    accent: Color,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
-    val palette = LocalSirajPalette.current
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(18.dp),
-        color = palette.surface,
-        border = BorderStroke(1.dp, palette.border),
-        modifier = modifier,
-    ) {
-        Column(
-            modifier = Modifier.padding(vertical = 11.dp, horizontal = 6.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(34.dp)
-                    .clip(RoundedCornerShape(11.dp))
-                    .background(accent.copy(alpha = 0.14f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
-            }
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = palette.text,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
-
-@Composable
-internal fun SheetActionRow(
+private fun SheetActionRow(
     icon: ImageVector,
     title: String,
     tint: Color? = null,
@@ -661,7 +701,7 @@ internal fun SheetActionRow(
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 13.dp),
+            .padding(horizontal = 10.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -670,6 +710,13 @@ internal fun SheetActionRow(
     }
 }
 
+/**
+ * 1:1 Authentic Facebook Messenger Chat Detail Screen:
+ * - Minimalist Messenger Header: Back + 38dp Avatar/Green Dot + Nickname + "نشط الآن" + ONLY 📞 📹 ⓘ (tinted in Chat Theme!)
+ * - Every outgoing bubble painted in live Chat Gradient (`MessengerBubbleRow`) with 28dp peer avatar on group tail & 16dp Seen Peer Dot
+ * - Single-row Messenger Bottom Composer (`+`, Image, Mic, Pill Input + Stickers/Quick Replies, Quick Reaction 👍 / Send)
+ * - Full Messenger Chat Info Sheet (`ⓘ`) hosting ALL 10 Power Features + Themes + Vanish Mode + Media/Links/Insights + AI Catch-Up!
+ */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun ChatDetailScreen(
@@ -686,6 +733,10 @@ fun ChatDetailScreen(
     val voiceRecording by vm.voiceRecordingState.collectAsState()
     val voicePlayback by vm.voicePlaybackState.collectAsState()
     val chatCustomizations by vm.chatCustomizations.collectAsState()
+    val scheduledMessages by vm.scheduledMessages.collectAsState()
+    val quickReplies by vm.quickReplies.collectAsState()
+    val consumedViewOnceIds by vm.consumedViewOnceIds.collectAsState()
+
     val isPeerTyping = peerTypingChatId == chatId
     val chat = state.chats.find { it.id == chatId }
     val custom = chatCustomizations[chatId] ?: RebornChatCustomization(chatId = chatId)
@@ -698,32 +749,31 @@ fun ChatDetailScreen(
     var replyTarget by remember { mutableStateOf<ReplyReference?>(null) }
     var editTarget by remember { mutableStateOf<ChatMessage?>(null) }
     var selectedMsg by remember { mutableStateOf<ChatMessage?>(null) }
+    var reminderTargetMsg by remember { mutableStateOf<ChatMessage?>(null) }
     var forwardMsg by remember { mutableStateOf<ChatMessage?>(null) }
     var viewerImage by remember { mutableStateOf<MediaAttachment?>(null) }
-    var showTools by remember { mutableStateOf(false) }
+
+    var showChatInfoSheet by remember { mutableStateOf(false) }
     var showCustomizationSheet by remember { mutableStateOf(false) }
     var showPollSheet by remember { mutableStateOf(false) }
+    var showStickersSheet by remember { mutableStateOf(false) }
+    var showPlusPowerSheet by remember { mutableStateOf(false) }
+    var showMediaInsightsSheet by remember { mutableStateOf(false) }
+    var showCatchUpSheet by remember { mutableStateOf(false) }
     var showGroupMgmt by remember { mutableStateOf(false) }
     var showSafetySheet by remember { mutableStateOf(false) }
     var safetyLoading by remember { mutableStateOf(false) }
     var safetyInfo by remember { mutableStateOf<SafetyNumberInfo?>(null) }
     var showInChatSearch by remember { mutableStateOf(false) }
+    var searchQuery by remember { mutableStateOf("") }
+    var pinnedCycleIndex by remember { mutableIntStateOf(0) }
     val coroutineScope = rememberCoroutineScope()
 
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) {
-            vm.sendUriAttachment(chatId, uri, MediaAttachmentType.IMAGE)
-        }
-    }
-    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) {
-            vm.sendUriAttachment(chatId, uri)
-        }
+        if (uri != null) vm.sendUriAttachment(chatId, uri, MediaAttachmentType.IMAGE)
     }
     val micPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) {
-            vm.mediaEngine.startVoiceRecording()
-        }
+        if (granted) vm.mediaEngine.startVoiceRecording()
     }
     var pendingCallType by remember { mutableStateOf<CallType?>(null) }
     val callPermLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { results ->
@@ -735,8 +785,6 @@ fun ChatDetailScreen(
             onStartCall()
         }
     }
-    var searchQuery by remember { mutableStateOf("") }
-    var pinnedCycleIndex by remember { mutableIntStateOf(0) }
 
     val listState = rememberLazyListState()
 
@@ -777,84 +825,82 @@ fun ChatDetailScreen(
             .statusBarsPadding()
             .imePadding(),
     ) {
-        // Messenger Reborn Header with Custom Nickname, Theme Tint, Vanish & Customization Quick Icons
+        // 1. Pure Facebook Messenger Top Header (Back + 38dp Avatar/Green Dot + Name + "نشط الآن" + ONLY 📞 📹 ⓘ)
         Surface(
             color = headerBg,
-            border = BorderStroke(1.dp, if (vanishMode) Color(0xFF3B2264) else palette.border),
+            shadowElevation = 1.dp,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                SirajIconTile(
-                    icon = Icons.AutoMirrored.Rounded.ArrowBack,
-                    contentDescription = strings.back,
-                    tint = accentTint,
-                    onClick = onBack,
-                )
-                Box(modifier = Modifier.clickable { showCustomizationSheet = true }) {
-                    AvatarBadge(
-                        name = peerDisplayName,
-                        colorHex = chat?.avatarColorHex ?: 0xFF0084FFL,
-                        size = 40.dp,
-                    )
+                IconButton(onClick = onBack, modifier = Modifier.size(38.dp)) {
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = strings.back, tint = accentTint)
                 }
-                Column(
+
+                Row(
                     modifier = Modifier
                         .weight(1f)
-                        .clickable { showCustomizationSheet = true },
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable { showChatInfoSheet = true }
+                        .padding(vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    ) {
-                        Text(
-                            text = peerDisplayName,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = palette.text,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                    Box(modifier = Modifier.size(38.dp)) {
+                        AvatarBadge(
+                            name = peerDisplayName,
+                            colorHex = chat?.avatarColorHex ?: 0xFF0084FFL,
+                            size = 38.dp,
                         )
-                        if (chat?.verified == true) {
-                            Icon(Icons.Rounded.Verified, contentDescription = null, tint = palette.mint, modifier = Modifier.size(15.dp))
-                        }
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .size(11.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFF22C55E))
+                                .border(2.dp, headerBg, CircleShape),
+                        )
                     }
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = peerDisplayName,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = if (vanishMode) Color.White else palette.text,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            if (chat?.verified == true) {
+                                Icon(Icons.Rounded.Verified, contentDescription = null, tint = accentTint, modifier = Modifier.size(14.dp))
+                            }
+                        }
                         Text(
                             text = when {
-                                isPeerTyping -> if (strings.tabChats == "Chats") "typing..." else "يكتب الآن..."
+                                isPeerTyping -> "يكتب الآن..."
                                 vanishMode -> "وضع التلاشي 👻"
-                                else -> chat?.handle.orEmpty()
+                                else -> "نشط الآن"
                             },
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.labelSmall,
                             color = when {
-                                isPeerTyping -> palette.mint
                                 vanishMode -> Color(0xFFC084FC)
-                                else -> palette.muted
+                                isPeerTyping -> accentTint
+                                else -> Color(0xFF22C55E)
                             },
-                            fontWeight = if (isPeerTyping || vanishMode) FontWeight.SemiBold else FontWeight.Normal,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
                         )
-                        if (chat?.disappearingSeconds != null) {
-                            StatusChip(text = "24h", mint = true)
-                        }
                     }
                 }
-                SirajIconTile(
-                    icon = Icons.Rounded.Call,
-                    contentDescription = "مكالمة صوتية",
-                    tint = accentTint,
+
+                // ONLY the 3 iconic Messenger header actions: Call, Video, Info ⓘ!
+                IconButton(
                     onClick = {
-                        val hasAudio = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
-                            PackageManager.PERMISSION_GRANTED
+                        val hasAudio = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
                         if (hasAudio) {
                             vm.startCall(chatId, CallType.AUDIO)
                             onStartCall()
@@ -863,16 +909,14 @@ fun ChatDetailScreen(
                             callPermLauncher.launch(arrayOf(Manifest.permission.RECORD_AUDIO))
                         }
                     },
-                )
-                SirajIconTile(
-                    icon = Icons.Rounded.Videocam,
-                    contentDescription = "مكالمة فيديو",
-                    tint = accentTint,
+                    modifier = Modifier.size(38.dp),
+                ) {
+                    Icon(Icons.Rounded.Call, contentDescription = "مكالمة صوتية", tint = accentTint, modifier = Modifier.size(22.dp))
+                }
+                IconButton(
                     onClick = {
-                        val hasAudio = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
-                            PackageManager.PERMISSION_GRANTED
-                        val hasCam = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
-                            PackageManager.PERMISSION_GRANTED
+                        val hasAudio = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+                        val hasCam = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
                         if (hasAudio && hasCam) {
                             vm.startCall(chatId, CallType.VIDEO)
                             onStartCall()
@@ -881,23 +925,47 @@ fun ChatDetailScreen(
                             callPermLauncher.launch(arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA))
                         }
                     },
-                )
-                SirajIconTile(
-                    icon = Icons.Rounded.VisibilityOff,
-                    contentDescription = "وضع التلاشي",
-                    tint = if (vanishMode) Color(0xFFC084FC) else palette.muted,
-                    onClick = { vm.toggleVanishMode(chatId) },
-                )
-                SirajIconTile(
-                    icon = Icons.Rounded.Palette,
-                    contentDescription = "تخصيص الدردشة",
-                    tint = accentTint,
-                    onClick = { showCustomizationSheet = true },
-                )
+                    modifier = Modifier.size(38.dp),
+                ) {
+                    Icon(Icons.Rounded.Videocam, contentDescription = "مكالمة فيديو", tint = accentTint, modifier = Modifier.size(24.dp))
+                }
+                IconButton(
+                    onClick = { showChatInfoSheet = true },
+                    modifier = Modifier.size(38.dp),
+                ) {
+                    Icon(Icons.Rounded.Info, contentDescription = "معلومات المحادثة", tint = accentTint, modifier = Modifier.size(22.dp))
+                }
             }
         }
 
-        // Vanish Mode Active Banner (wired with 100 Screenshot Roasts!)
+        // Expandable In-Chat Search Bar
+        AnimatedVisibility(
+            visible = showInChatSearch,
+            enter = fadeIn() + expandVertically(),
+            exit = fadeOut() + shrinkVertically(),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(headerBg)
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Box(modifier = Modifier.weight(1f)) {
+                    SirajSearchField(
+                        query = searchQuery,
+                        onQueryChange = { searchQuery = it },
+                        placeholder = strings.searchInChatPlaceholder,
+                    )
+                }
+                IconButton(onClick = { showInChatSearch = false; searchQuery = "" }) {
+                    Icon(Icons.Rounded.Close, contentDescription = "إغلاق", tint = palette.muted)
+                }
+            }
+        }
+
+        // Vanish Mode Pitch-Black Banner
         AnimatedVisibility(
             visible = vanishMode,
             enter = fadeIn() + expandVertically(),
@@ -909,14 +977,12 @@ fun ChatDetailScreen(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Text(
-                        text = "👻 وضع التلاشي مفعّل — تختفي الرسائل عند الخروج · درع الـ 100 رسالة للسكرين شوت نشط",
+                        text = "👻 وضع التلاشي مفعّل — تختفي الرسائل عند المغادرة · درع الـ 100 رسالة نشط",
                         style = MaterialTheme.typography.labelSmall,
                         color = Color(0xFFE9D5FF),
                         modifier = Modifier.weight(1f),
@@ -928,43 +994,21 @@ fun ChatDetailScreen(
             }
         }
 
-        // Expandable In-Chat Search Bar
-        AnimatedVisibility(
-            visible = showInChatSearch,
-            enter = fadeIn() + expandVertically(),
-            exit = fadeOut() + shrinkVertically(),
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(palette.surface)
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
-            ) {
-                SirajSearchField(
-                    query = searchQuery,
-                    onQueryChange = { searchQuery = it },
-                    placeholder = strings.searchInChatPlaceholder,
-                )
-            }
-        }
-
-        // Milestone 9: Pinned Group Announcement Banner
         val groupAnn = chat?.groupInfo?.pinnedAnnouncement.orEmpty()
         if (chat?.isGroup == true && groupAnn.isNotBlank()) {
             SirajStatusBanner(message = "📢 إعلان المجموعة: $groupAnn")
         }
 
-        // Sticky Pinned Message Banner
         if (pinnedMessages.isNotEmpty()) {
             val activePinned = pinnedMessages[pinnedCycleIndex % pinnedMessages.size]
             SirajPinnedBanner(
-                messageText = activePinned.text,
+                messageText = RebornWireCodec.formatPreview(activePinned.text),
                 pinnedCount = pinnedMessages.size,
                 onClick = { pinnedCycleIndex = (pinnedCycleIndex + 1) % pinnedMessages.size },
             )
         }
 
-        // Messages Stream
+        // 2. Authentic Messenger Message Stream
         if (displayedMessages.isEmpty()) {
             Box(
                 modifier = Modifier
@@ -973,16 +1017,25 @@ fun ChatDetailScreen(
                     .padding(24.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                LanternEmptyCard(
-                    icon = Icons.Rounded.Forum,
-                    title = if (showInChatSearch) strings.searchEmptyTitle else strings.noMessagesYet,
-                    description = if (showInChatSearch) strings.searchEmptyDesc else strings.noMessagesDesc,
-                )
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    AvatarBadge(name = peerDisplayName, colorHex = chat?.avatarColorHex ?: 0xFF0084FFL, size = 84.dp)
+                    Text(peerDisplayName, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = if (vanishMode) Color.White else palette.text)
+                    Text(chat?.handle.orEmpty(), style = MaterialTheme.typography.bodySmall, color = palette.muted)
+                    Text(
+                        "متصلان عبر شبكة سراج المشفّرة — ابدأ المحادثة أو أرسل تحية سريعة 👋",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = palette.muted,
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
         } else {
             LazyColumn(
                 state = listState,
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
@@ -996,6 +1049,7 @@ fun ChatDetailScreen(
                             label = formatDateHeader(msg.createdAtMs, strings.today, strings.yesterday),
                         )
                     }
+
                     val msgAttachment = msg.attachment
                     if (msgAttachment != null) {
                         MessageAttachmentCard(
@@ -1008,12 +1062,11 @@ fun ChatDetailScreen(
                             onCycleVoiceSpeed = { vm.cycleVoicePlaybackSpeed() },
                         )
                     }
+
                     when (val parsed = RebornWireCodec.parse(msg.text)) {
                         is ParsedRebornMessage.GiantReaction -> {
                             Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 4.dp),
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                                 horizontalArrangement = if (msg.fromMe) Arrangement.End else Arrangement.Start,
                             ) {
                                 Text(
@@ -1031,16 +1084,74 @@ fun ChatDetailScreen(
                         is ParsedRebornMessage.Poll -> {
                             val tally = RebornWireCodec.computePollTally(allMessages, parsed.poll)
                             Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 6.dp),
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
                                 horizontalArrangement = if (msg.fromMe) Arrangement.End else Arrangement.Start,
                             ) {
                                 RebornPollCard(
                                     tally = tally,
                                     theme = chatTheme,
-                                    onVote = { optIdx, optLabel ->
-                                        vm.voteInPoll(chatId, parsed.poll.pollId, optIdx, optLabel)
+                                    onVote = { optIdx, optLabel -> vm.voteInPoll(chatId, parsed.poll.pollId, optIdx, optLabel) },
+                                )
+                            }
+                        }
+
+                        is ParsedRebornMessage.ViewOnce -> {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                                horizontalArrangement = if (msg.fromMe) Arrangement.End else Arrangement.Start,
+                            ) {
+                                RebornViewOnceCard(
+                                    messageId = msg.id,
+                                    secretText = parsed.secretText,
+                                    fromMe = msg.fromMe,
+                                    consumed = msg.id in consumedViewOnceIds,
+                                    theme = chatTheme,
+                                    onConsume = { vm.markViewOnceConsumed(it) },
+                                )
+                            }
+                        }
+
+                        is ParsedRebornMessage.Sticker -> {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                                horizontalArrangement = if (msg.fromMe) Arrangement.End else Arrangement.Start,
+                            ) {
+                                RebornStickerCard(
+                                    glyph = parsed.glyph,
+                                    title = parsed.title,
+                                    theme = chatTheme,
+                                )
+                            }
+                        }
+
+                        is ParsedRebornMessage.LocationPin -> {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
+                                horizontalArrangement = if (msg.fromMe) Arrangement.End else Arrangement.Start,
+                            ) {
+                                RebornLocationCard(
+                                    label = parsed.label,
+                                    lat = parsed.lat,
+                                    lng = parsed.lng,
+                                    theme = chatTheme,
+                                )
+                            }
+                        }
+
+                        is ParsedRebornMessage.ContactCard -> {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
+                                horizontalArrangement = if (msg.fromMe) Arrangement.End else Arrangement.Start,
+                            ) {
+                                RebornContactShareCard(
+                                    displayName = parsed.displayName,
+                                    handle = parsed.handle,
+                                    theme = chatTheme,
+                                    onStartDirectChat = { handle ->
+                                        coroutineScope.launch {
+                                            vm.addFriendOrStartCloudChat(handle)
+                                            Toast.makeText(context, "تمت إضافة $handle للمحادثات", Toast.LENGTH_SHORT).show()
+                                        }
                                     },
                                 )
                             }
@@ -1048,9 +1159,7 @@ fun ChatDetailScreen(
 
                         is ParsedRebornMessage.Effect -> {
                             Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 3.dp),
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
                                 horizontalArrangement = if (msg.fromMe) Arrangement.End else Arrangement.Start,
                             ) {
                                 Box(
@@ -1058,7 +1167,7 @@ fun ChatDetailScreen(
                                         .clip(RoundedCornerShape(20.dp))
                                         .background(
                                             if (msg.fromMe) chatTheme.gradientBrush()
-                                            else androidx.compose.ui.graphics.SolidColor(if (vanishMode) Color(0xFF1A1230) else palette.theirBubble),
+                                            else SolidColor(if (vanishMode) Color(0xFF1A1230) else palette.theirBubble),
                                         )
                                         .combinedClickable(
                                             onClick = {},
@@ -1079,35 +1188,34 @@ fun ChatDetailScreen(
                         }
 
                         is ParsedRebornMessage.Vanish -> {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 3.dp),
-                                horizontalArrangement = if (msg.fromMe) Arrangement.End else Arrangement.Start,
-                            ) {
-                                Surface(
-                                    shape = RoundedCornerShape(20.dp),
-                                    color = if (msg.fromMe) Color(0xFF5B21B6) else Color(0xFF1A132C),
-                                    border = BorderStroke(1.dp, Color(0xFFA855F7).copy(alpha = 0.6f)),
-                                    modifier = Modifier.combinedClickable(
-                                        onClick = {},
-                                        onLongClick = { selectedMsg = msg },
-                                        onDoubleClick = { vm.toggleReaction(chatId, msg.id, custom.quickReactionEmoji) },
-                                    ),
-                                ) {
-                                    Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
-                                        Text("👻 متلاشية", style = MaterialTheme.typography.labelSmall, color = Color(0xFFE9D5FF))
-                                        Text(parsed.text, style = MaterialTheme.typography.bodyLarge, color = Color.White)
-                                    }
-                                }
-                            }
+                            MessengerBubbleRow(
+                                message = msg.copy(text = "👻 ${parsed.text}"),
+                                chatTheme = chatTheme,
+                                peerName = peerDisplayName,
+                                peerAvatarColorHex = chat?.avatarColorHex ?: 0xFF7C3AEDL,
+                                vanishMode = true,
+                                groupedWithPrev = shouldGroupMessages(prev, msg),
+                                groupedWithNext = shouldGroupMessages(msg, next),
+                                onDoubleTapReact = { vm.toggleReaction(chatId, msg.id, custom.quickReactionEmoji) },
+                                onLongPress = { selectedMsg = msg },
+                                onSwipeReply = {
+                                    editTarget = null
+                                    replyTarget = ReplyReference(id = msg.id, text = parsed.text, fromMe = msg.fromMe)
+                                },
+                                onReactionTap = { emoji -> vm.toggleReaction(chatId, msg.id, emoji) },
+                            )
                         }
 
                         else -> {
-                            SirajMessageBubble(
+                            MessengerBubbleRow(
                                 message = msg,
+                                chatTheme = chatTheme,
+                                peerName = peerDisplayName,
+                                peerAvatarColorHex = chat?.avatarColorHex ?: 0xFF0084FFL,
+                                vanishMode = vanishMode,
                                 groupedWithPrev = shouldGroupMessages(prev, msg),
                                 groupedWithNext = shouldGroupMessages(msg, next),
+                                onDoubleTapReact = { vm.toggleReaction(chatId, msg.id, custom.quickReactionEmoji) },
                                 onLongPress = { selectedMsg = msg },
                                 onSwipeReply = {
                                     editTarget = null
@@ -1118,25 +1226,22 @@ fun ChatDetailScreen(
                         }
                     }
 
-                    // Messenger Signature Seen Peer Avatar Dot under the latest outgoing message
+                    // Messenger Signature 16dp Seen Peer Avatar Dot tucked beneath the last outgoing message
                     if (msg.id == lastOutgoingSeenId && chat != null) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(top = 2.dp, bottom = 4.dp, end = 4.dp),
+                                .padding(top = 2.dp, bottom = 4.dp, end = 2.dp),
                             horizontalArrangement = Arrangement.End,
                         ) {
-                            SeenPeerAvatarDot(
-                                peerName = peerDisplayName,
-                                avatarColorHex = chat.avatarColorHex,
-                            )
+                            SeenPeerAvatarDot(peerName = peerDisplayName, avatarColorHex = chat.avatarColorHex)
                         }
                     }
                 }
             }
         }
 
-        // Milestone 7: Quick Media / Voice Action Strip + Live Voice Recorder
+        // 3. Single-Row Authentic Messenger Bottom Bar (or Live Voice Recorder)
         if (voiceRecording.isRecording) {
             VoiceRecordingLiveBar(
                 recording = voiceRecording,
@@ -1147,157 +1252,90 @@ fun ChatDetailScreen(
                 },
             )
         } else {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(palette.surface)
-                    .padding(horizontal = 14.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Surface(
-                    onClick = { imagePicker.launch("image/*") },
-                    shape = RoundedCornerShape(12.dp),
-                    color = palette.elevated,
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    ) {
-                        Icon(Icons.Rounded.Image, contentDescription = "إرفاق صورة", tint = palette.primary, modifier = Modifier.size(16.dp))
-                        Text("صورة", style = MaterialTheme.typography.labelSmall, color = palette.text)
+            RebornMessengerComposer(
+                text = draft,
+                onTextChange = {
+                    draft = it
+                    if (editTarget == null) {
+                        vm.saveDraft(chatId, it)
+                        vm.notifyTyping(chatId, it.isNotBlank())
                     }
-                }
-                Surface(
-                    onClick = { filePicker.launch("*/*") },
-                    shape = RoundedCornerShape(12.dp),
-                    color = palette.elevated,
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    ) {
-                        Icon(Icons.Rounded.AttachFile, contentDescription = "إرفاق ملف", tint = palette.primary, modifier = Modifier.size(16.dp))
-                        Text("ملف", style = MaterialTheme.typography.labelSmall, color = palette.text)
-                    }
-                }
-                Surface(
-                    onClick = {
-                        val hasMic = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
-                            PackageManager.PERMISSION_GRANTED
-                        if (hasMic) {
-                            vm.mediaEngine.startVoiceRecording()
-                        } else {
-                            micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                        }
-                    },
-                    shape = RoundedCornerShape(12.dp),
-                    color = palette.elevated,
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    ) {
-                        Icon(Icons.Rounded.Mic, contentDescription = "تسجيل صوتي", tint = palette.mint, modifier = Modifier.size(16.dp))
-                        Text("صوتية", style = MaterialTheme.typography.labelSmall, color = palette.text)
-                    }
-                }
-            }
-        }
-
-        // Messenger Reborn Composer (Per-Chat Gradient Send, Quick Reaction Tap/Burst, Effects & Polls)
-        RebornMessengerComposer(
-            text = draft,
-            onTextChange = {
-                draft = it
-                if (editTarget == null) {
-                    vm.saveDraft(chatId, it)
-                    vm.notifyTyping(chatId, it.isNotBlank())
-                }
-            },
-            chatTheme = chatTheme,
-            quickReactionEmoji = custom.quickReactionEmoji,
-            vanishMode = vanishMode,
-            selectedEffect = selectedEffect,
-            onSelectEffect = { selectedEffect = it },
-            replyPreview = replyTarget?.text,
-            onClearReply = { replyTarget = null },
-            editingPreview = editTarget?.text,
-            onCancelEdit = {
-                editTarget = null
-                draft = chat?.draftText.orEmpty()
-            },
-            onOpenTools = { showTools = true },
-            onOpenPollSheet = { showPollSheet = true },
-            onSend = {
-                val editing = editTarget
-                if (editing != null) {
-                    vm.editMessage(chatId, editing.id, draft)
+                },
+                chatTheme = chatTheme,
+                quickReactionEmoji = custom.quickReactionEmoji,
+                vanishMode = vanishMode,
+                selectedEffect = selectedEffect,
+                onSelectEffect = { selectedEffect = it },
+                replyPreview = replyTarget?.text,
+                onClearReply = { replyTarget = null },
+                editingPreview = editTarget?.text,
+                onCancelEdit = {
                     editTarget = null
-                    draft = ""
-                } else {
-                    if (selectedEffect != RebornMessageEffect.NONE || vanishMode) {
-                        vm.sendEffectMessage(chatId, draft, selectedEffect, replyTarget)
+                    draft = chat?.draftText.orEmpty()
+                },
+                onOpenPlusMenu = { showPlusPowerSheet = true },
+                onPickImage = { imagePicker.launch("image/*") },
+                onStartVoice = {
+                    val hasMic = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+                    if (hasMic) vm.mediaEngine.startVoiceRecording()
+                    else micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                },
+                onOpenStickersAndReplies = { showStickersSheet = true },
+                onOpenPollSheet = { showPollSheet = true },
+                onSend = {
+                    val editing = editTarget
+                    if (editing != null) {
+                        vm.editMessage(chatId, editing.id, draft)
+                        editTarget = null
+                        draft = ""
                     } else {
-                        vm.sendMessage(chatId, draft, replyTarget)
+                        if (selectedEffect != RebornMessageEffect.NONE || vanishMode) {
+                            vm.sendEffectMessage(chatId, draft, selectedEffect, replyTarget)
+                        } else {
+                            vm.sendMessage(chatId, draft, replyTarget)
+                        }
+                        selectedEffect = RebornMessageEffect.NONE
+                        replyTarget = null
+                        draft = ""
+                        vm.saveDraft(chatId, "")
                     }
-                    selectedEffect = RebornMessageEffect.NONE
-                    replyTarget = null
-                    draft = ""
-                    vm.saveDraft(chatId, "")
-                }
-            },
-            onQuickReactionTap = {
-                vm.sendMessage(chatId, custom.quickReactionEmoji)
-            },
-            onQuickReactionLongPress = {
-                vm.sendGiantQuickReaction(chatId)
-            },
-        )
+                },
+                onQuickReactionTap = { vm.sendMessage(chatId, custom.quickReactionEmoji) },
+                onQuickReactionLongPress = { vm.sendGiantQuickReaction(chatId) },
+            )
+        }
     }
 
-    // Message Context Sheet (Reactions, Reply, Edit, Forward, Copy, Pin, Save, Delete)
+    // Message Long-Press Sheet (Messenger Emoji Bar + Reply + Remind Me ⏰ + Edit + Forward + Copy + Pin + Save + Delete)
     selectedMsg?.let { msg ->
-        ModalBottomSheet(
-            onDismissRequest = { selectedMsg = null },
-            containerColor = palette.surface,
-        ) {
+        ModalBottomSheet(onDismissRequest = { selectedMsg = null }, containerColor = palette.surface) {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 18.dp)
-                    .padding(bottom = 26.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(bottom = 26.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 10.dp),
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                 ) {
                     QUICK_REACTIONS.forEach { emoji ->
                         Surface(
-                            onClick = {
-                                vm.toggleReaction(chatId, msg.id, emoji)
-                                selectedMsg = null
-                            },
+                            onClick = { vm.toggleReaction(chatId, msg.id, emoji); selectedMsg = null },
                             shape = CircleShape,
                             color = palette.elevated,
                             modifier = Modifier.size(44.dp),
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Text(emoji, fontSize = 20.sp)
-                            }
+                            Box(contentAlignment = Alignment.Center) { Text(emoji, fontSize = 21.sp) }
                         }
                     }
                 }
                 HorizontalDivider(color = palette.border)
                 SheetActionRow(Icons.AutoMirrored.Rounded.Reply, strings.actionReply) {
                     editTarget = null
-                    replyTarget = ReplyReference(id = msg.id, text = msg.text, fromMe = msg.fromMe)
+                    replyTarget = ReplyReference(id = msg.id, text = RebornWireCodec.formatPreview(msg.text), fromMe = msg.fromMe)
+                    selectedMsg = null
+                }
+                SheetActionRow(Icons.Rounded.Alarm, "ذكّرني بهذه الرسالة لاحقاً ⏰", tint = accentTint) {
+                    reminderTargetMsg = msg
                     selectedMsg = null
                 }
                 if (msg.fromMe) {
@@ -1313,29 +1351,22 @@ fun ChatDetailScreen(
                     selectedMsg = null
                 }
                 SheetActionRow(Icons.Rounded.ContentCopy, strings.actionCopy) {
-                    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    cm.setPrimaryClip(ClipData.newPlainText("Siraj Message", msg.text))
+                    val clip = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    clip.setPrimaryClip(ClipData.newPlainText("Siraj Reborn", RebornWireCodec.formatPreview(msg.text)))
                     selectedMsg = null
                 }
-                SheetActionRow(
-                    icon = Icons.Rounded.PushPin,
-                    title = if (msg.pinned) strings.actionUnpin else strings.actionPin,
-                ) {
+                SheetActionRow(Icons.Rounded.PushPin, if (msg.pinned) strings.actionUnpin else strings.actionPin) {
                     vm.toggleMessagePinned(chatId, msg.id)
                     selectedMsg = null
                 }
                 SheetActionRow(
-                    icon = if (msg.saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
-                    title = if (msg.saved) strings.actionUnsave else strings.actionSave,
+                    if (msg.saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
+                    if (msg.saved) strings.actionUnsave else strings.actionSave,
                 ) {
                     vm.toggleMessageSaved(chatId, msg.id)
                     selectedMsg = null
                 }
-                SheetActionRow(
-                    icon = Icons.Rounded.Delete,
-                    title = strings.actionDelete,
-                    tint = palette.danger,
-                ) {
+                SheetActionRow(Icons.Rounded.Delete, strings.actionDelete, tint = palette.danger) {
                     vm.deleteMessage(chatId, msg.id)
                     selectedMsg = null
                 }
@@ -1343,92 +1374,66 @@ fun ChatDetailScreen(
         }
     }
 
-    // Forward Destination Picker Sheet
-    forwardMsg?.let { msgToForward ->
-        val destinations = state.chats.filter { it.id != chatId }
-        ModalBottomSheet(
-            onDismissRequest = { forwardMsg = null },
-            containerColor = palette.surface,
-        ) {
+    // Authentic Facebook Messenger Chat Info Hub Sheet (opened via ⓘ or Header tap!)
+    if (showChatInfoSheet && chat != null) {
+        ModalBottomSheet(onDismissRequest = { showChatInfoSheet = false }, containerColor = palette.surface) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 18.dp)
-                    .padding(bottom = 26.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                    .padding(bottom = 28.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Text(strings.forwardSheetTitle, style = MaterialTheme.typography.titleMedium, color = palette.text)
-                if (destinations.isEmpty()) {
-                    SirajStatusBanner(message = strings.openNotesCta)
-                    TextButton(
-                        onClick = {
-                            val notesId = vm.openSelfNotes()
-                            vm.forwardMessage(chatId, msgToForward.id, notesId)
-                            forwardMsg = null
-                        },
-                    ) {
-                        Text(strings.openNotesCta, color = palette.primary)
+                AvatarBadge(name = peerDisplayName, colorHex = chat.avatarColorHex, size = 76.dp)
+                Text(peerDisplayName, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = palette.text)
+                Text(chat.handle, style = MaterialTheme.typography.bodySmall, color = palette.muted)
+
+                // 4 Circular Messenger Quick Actions Row (Theme, AI Catch-Up, Media/Insights, Search)
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                ) {
+                    MessengerCircleAction(Icons.Rounded.Palette, "الثيم", accentTint) {
+                        showChatInfoSheet = false
+                        showCustomizationSheet = true
                     }
-                } else {
-                    destinations.forEach { dest ->
-                        Surface(
-                            onClick = {
-                                vm.forwardMessage(chatId, msgToForward.id, dest.id)
-                                forwardMsg = null
-                            },
-                            shape = RoundedCornerShape(14.dp),
-                            color = palette.elevated,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            ) {
-                                AvatarBadge(name = dest.name, colorHex = dest.avatarColorHex, size = 38.dp)
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(dest.name, style = MaterialTheme.typography.titleMedium, color = palette.text)
-                                    Text(dest.handle, style = MaterialTheme.typography.bodySmall, color = palette.muted)
-                                }
-                            }
-                        }
+                    MessengerCircleAction(Icons.Rounded.AutoAwesome, "ملخّص", Color(0xFFF59E0B)) {
+                        showChatInfoSheet = false
+                        showCatchUpSheet = true
+                    }
+                    MessengerCircleAction(Icons.Rounded.Insights, "الوسائط", Color(0xFF10B981)) {
+                        showChatInfoSheet = false
+                        showMediaInsightsSheet = true
+                    }
+                    MessengerCircleAction(Icons.Rounded.Search, "بحث", palette.text) {
+                        showChatInfoSheet = false
+                        showInChatSearch = true
                     }
                 }
-            }
-        }
-    }
 
-    // Conversation Tools Sheet
-    if (showTools && chat != null) {
-        ModalBottomSheet(
-            onDismissRequest = { showTools = false },
-            containerColor = palette.surface,
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 18.dp)
-                    .padding(bottom = 26.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(strings.chatToolsTitle, style = MaterialTheme.typography.titleLarge, color = palette.text)
-                Spacer(Modifier.height(8.dp))
+                HorizontalDivider(color = palette.border)
+
+                SheetActionRow(Icons.Rounded.VisibilityOff, if (vanishMode) "إيقاف وضع التلاشي 👻" else "تفعيل وضع التلاشي (Vanish Mode)", tint = Color(0xFFA855F7)) {
+                    vm.toggleVanishMode(chat.id)
+                    showChatInfoSheet = false
+                }
+                SheetActionRow(Icons.Rounded.BubbleChart, "فتح كفقاعة عائمة (Android Bubbles)", tint = accentTint) {
+                    vm.openChatBubble(chat)
+                    showChatInfoSheet = false
+                }
+                SheetActionRow(Icons.Rounded.Schedule, "الرسائل المجدولة ومرة واحدة ⏰", tint = Color(0xFFF59E0B)) {
+                    showChatInfoSheet = false
+                    showPlusPowerSheet = true
+                }
                 if (chat.isGroup && chat.groupInfo != null) {
-                    SheetActionRow(
-                        icon = Icons.Rounded.Groups,
-                        title = "إدارة المجموعة والأعضاء والصلاحيات (RBAC)",
-                        tint = palette.primary,
-                    ) {
-                        showTools = false
+                    SheetActionRow(Icons.Rounded.Groups, "إدارة المجموعة والصلاحيات (RBAC)", tint = accentTint) {
+                        showChatInfoSheet = false
                         showGroupMgmt = true
                     }
                 }
-                SheetActionRow(
-                    icon = Icons.Rounded.VerifiedUser,
-                    title = "رقم الأمان والتحقق (E2EE)",
-                    tint = palette.mint,
-                ) {
-                    showTools = false
+                SheetActionRow(Icons.Rounded.VerifiedUser, "التحقق من رقم الأمان (Tink E2EE)", tint = Color(0xFF10B981)) {
+                    showChatInfoSheet = false
                     showSafetySheet = true
                     safetyLoading = true
                     coroutineScope.launch {
@@ -1436,130 +1441,45 @@ fun ChatDetailScreen(
                         safetyLoading = false
                     }
                 }
-                SheetActionRow(
-                    icon = Icons.Rounded.Timer,
-                    title = if (chat.disappearingSeconds == null) strings.disappearing24h else strings.disappearingOff,
-                ) {
+                SheetActionRow(Icons.Rounded.Timer, if (chat.disappearingSeconds == null) strings.disappearing24h else strings.disappearingOff) {
                     vm.setChatDisappearing24h(chat.id, chat.disappearingSeconds == null)
-                    showTools = false
+                    showChatInfoSheet = false
                 }
-                SheetActionRow(
-                    icon = Icons.Rounded.Lock,
-                    title = if (chat.hidden) strings.removeFromVault else strings.moveToVault,
-                ) {
-                    vm.setChatHidden(chat.id, !chat.hidden)
-                    showTools = false
-                }
-                SheetActionRow(
-                    icon = if (chat.muted) Icons.Rounded.NotificationsActive else Icons.Rounded.NotificationsOff,
-                    title = if (chat.muted) strings.unmuteChat else strings.muteChat,
-                ) {
+                SheetActionRow(if (chat.muted) Icons.Rounded.NotificationsActive else Icons.Rounded.NotificationsOff, if (chat.muted) strings.unmuteChat else strings.muteChat) {
                     vm.setChatMuted(chat.id, !chat.muted)
-                    showTools = false
+                    showChatInfoSheet = false
                 }
-                SheetActionRow(
-                    icon = Icons.Rounded.Delete,
-                    title = strings.deleteChat,
-                    tint = palette.danger,
-                ) {
+                SheetActionRow(Icons.Rounded.Delete, strings.deleteChat, tint = palette.danger) {
                     vm.deleteChat(chat.id)
-                    showTools = false
+                    showChatInfoSheet = false
                     onBack()
                 }
             }
         }
     }
 
-    // Milestone 6: E2EE Safety Number Verification Sheet (60 digits + QR)
-    if (showSafetySheet && chat != null) {
-        ModalBottomSheet(
-            onDismissRequest = { showSafetySheet = false },
-            containerColor = palette.surface,
-        ) {
+    // Forward Message Sheet
+    forwardMsg?.let { msgToForward ->
+        val destinations = state.chats.filter { it.id != chatId && !it.hidden }
+        ModalBottomSheet(onDismissRequest = { forwardMsg = null }, containerColor = palette.surface) {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 18.dp)
-                    .padding(bottom = 26.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(bottom = 26.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text("التحقق من رقم الأمان (E2EE)", style = MaterialTheme.typography.titleLarge, color = palette.text)
-                Text(
-                    "بروتوكول X25519 + Ed25519 + HKDF-SHA256 + AES-256-GCM (Google Tink)",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = palette.muted,
-                    textAlign = TextAlign.Center,
-                )
-                if (safetyLoading) {
-                    CircularProgressIndicator(color = palette.primary, modifier = Modifier.padding(24.dp))
-                } else {
-                    val info = safetyInfo
-                    if (info == null) {
-                        SirajStatusBanner(
-                            message = "الطرف الآخر (${chat.handle}) لم ينشر حزمة مفاتيح E2EE بعد، أو لم تُطبّق مهاجرة 0006 على الخادم.",
-                            isError = false,
-                        )
-                        Text(
-                            "بصمة جهازك المحلية: ${vm.localIdentityShortFingerprint()}",
-                            style = MaterialTheme.typography.bodySmall,
-                            fontFamily = FontFamily.Monospace,
-                            color = palette.text,
-                        )
-                    } else {
-                        if (info.keyChangedWarning) {
-                            SirajStatusBanner(
-                                message = "تحذير أمني: تغيّر مفتاح هوية ${info.peerHandle} منذ آخر تحقق! تأكد منه عبر قناة مباشرة قبل المتابعة.",
-                                isError = true,
-                            )
-                        } else if (info.peerVerified) {
-                            SirajStatusBanner(
-                                message = "تم التحقق من تطابق رقم الأمان مع ${info.peerHandle}.",
-                                isError = false,
-                            )
-                        }
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = palette.elevated,
-                            border = BorderStroke(1.dp, palette.border),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(14.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                            ) {
-                                info.groups.chunked(4).forEach { rowGroups ->
-                                    Text(
-                                        text = rowGroups.joinToString("   "),
-                                        fontFamily = FontFamily.Monospace,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 15.sp,
-                                        color = palette.text,
-                                    )
-                                }
+                Text(strings.forwardSheetTitle, style = MaterialTheme.typography.titleMedium, color = palette.text)
+                destinations.forEach { dest ->
+                    Surface(
+                        onClick = { vm.forwardMessage(chatId, msgToForward.id, dest.id); forwardMsg = null },
+                        shape = RoundedCornerShape(14.dp),
+                        color = palette.elevated,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            AvatarBadge(name = dest.name, colorHex = dest.avatarColorHex, size = 38.dp)
+                            Column {
+                                Text(dest.name, style = MaterialTheme.typography.titleMedium, color = palette.text)
+                                Text(dest.handle, style = MaterialTheme.typography.bodySmall, color = palette.muted)
                             }
-                        }
-                        SirajQrShareCard(
-                            value = info.qrPayload,
-                            title = "رمز التحقق مع ${info.peerHandle}",
-                            subtitle = "قارن الأرقام الـ 60 أو امسح الرمز وجهاً لوجه",
-                            shareMessage = "رقم أمان سراج مع ${info.peerHandle}: ${info.formatted60Digits}",
-                            qrSize = 136.dp,
-                        )
-                        Button(
-                            onClick = {
-                                vm.markPeerSafetyNumberVerified(info.peerHandle, info.formatted60Digits)
-                                safetyInfo = info.copy(peerVerified = true, keyChangedWarning = false)
-                            },
-                            shape = RoundedCornerShape(14.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = if (info.peerVerified) palette.mint else palette.primary,
-                                contentColor = palette.primaryInk,
-                            ),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(if (info.peerVerified) "الهوية موثّقة ✓" else "تأكيد تطابق الرقم وتوثيق الهوية")
                         }
                     }
                 }
@@ -1567,28 +1487,54 @@ fun ChatDetailScreen(
         }
     }
 
-    viewerImage?.let { img ->
-        FullScreenImageViewerDialog(
-            attachment = img,
-            onDismiss = { viewerImage = null },
-        )
+    // E2EE Safety Number Sheet
+    if (showSafetySheet && chat != null) {
+        ModalBottomSheet(onDismissRequest = { showSafetySheet = false }, containerColor = palette.surface) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(bottom = 26.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text("التحقق من رقم الأمان (E2EE)", style = MaterialTheme.typography.titleLarge, color = palette.text)
+                if (safetyLoading) {
+                    CircularProgressIndicator(color = accentTint, modifier = Modifier.padding(24.dp))
+                } else {
+                    val info = safetyInfo
+                    if (info == null) {
+                        SirajStatusBanner(message = "الطرف الآخر (${chat.handle}) لم ينشر حزمة مفاتيح E2EE بعد.")
+                        Text("بصمة جهازك: ${vm.localIdentityShortFingerprint()}", fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall, color = palette.muted)
+                    } else {
+                        SirajQrShareCard(
+                            value = "siraj://safety?id=${info.peerHandle}&sn=${info.formatted60Digits}",
+                            title = "QR رقم الأمان",
+                            subtitle = info.peerHandle,
+                            shareMessage = "رقم الأمان للتحقق (E2EE) مع ${info.peerHandle}: ${info.formatted60Digits}",
+                        )
+                        Text(info.formatted60Digits, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.titleMedium, color = palette.text, textAlign = TextAlign.Center)
+                        Button(
+                            onClick = {
+                                vm.markPeerSafetyNumberVerified(info.peerHandle, info.formatted60Digits)
+                                safetyInfo = info.copy(peerVerified = true, keyChangedWarning = false)
+                            },
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(if (info.peerVerified) "الهوية موثّقة ✓" else "تأكيد تطابق الرقم")
+                        }
+                    }
+                }
+            }
+        }
     }
+
+    viewerImage?.let { img -> FullScreenImageViewerDialog(attachment = img, onDismiss = { viewerImage = null }) }
 
     if (showGroupMgmt && chat != null && chat.groupInfo != null) {
-        GroupManagementSheet(
-            vm = vm,
-            chat = chat,
-            onDismiss = { showGroupMgmt = false },
-        )
+        GroupManagementSheet(vm = vm, chat = chat, onDismiss = { showGroupMgmt = false })
     }
-
     if (showPollSheet) {
-        RebornPollComposerSheet(
-            onDismiss = { showPollSheet = false },
-            onCreatePoll = { q, opts -> vm.sendPoll(chatId, q, opts) },
-        )
+        RebornPollComposerSheet(onDismiss = { showPollSheet = false }, onCreatePoll = { q, opts -> vm.sendPoll(chatId, q, opts) })
     }
-
     if (showCustomizationSheet && chat != null) {
         RebornChatCustomizationSheet(
             chat = chat,
@@ -1601,5 +1547,89 @@ fun ChatDetailScreen(
             onOpenChatBubble = { vm.openChatBubble(chat) },
             onTestScreenshotRoast = { vm.previewScreenshotRoast() },
         )
+    }
+    if (showStickersSheet) {
+        RebornStickerAndQuickReplySheet(
+            quickReplies = quickReplies,
+            theme = chatTheme,
+            onDismiss = { showStickersSheet = false },
+            onSendSticker = { vm.sendSticker(chatId, it) },
+            onUseQuickReply = { txt -> draft = if (draft.isBlank()) txt else "$draft $txt" },
+            onAddQuickReply = { sc, body -> vm.addQuickReplyTemplate(sc, body) },
+            onDeleteQuickReply = { vm.deleteQuickReplyTemplate(it) },
+        )
+    }
+    if (showPlusPowerSheet) {
+        RebornScheduleAndShareSheet(
+            chatId = chatId,
+            initialDraft = draft,
+            scheduledForChat = scheduledMessages.filter { it.chatId == chatId },
+            allChats = state.chats,
+            theme = chatTheme,
+            onDismiss = { showPlusPowerSheet = false },
+            onSchedule = { txt, mins, eff ->
+                vm.scheduleMessage(chatId, txt, mins, eff)
+                if (txt == draft) draft = ""
+            },
+            onSendScheduledNow = { vm.sendScheduledNow(it) },
+            onCancelScheduled = { vm.cancelScheduledMessage(it) },
+            onSendViewOnce = { vm.sendViewOnceMessage(chatId, it) },
+            onSendLocation = { lbl, lat, lng -> vm.sendLocationPin(chatId, lbl, lat, lng) },
+            onSendContact = { nm, hdl -> vm.sendContactCard(chatId, nm, hdl) },
+        )
+    }
+    if (showMediaInsightsSheet && chat != null) {
+        RebornMediaLinksAndInsightsSheet(
+            chat = chat,
+            theme = chatTheme,
+            cacheSizeBytes = vm.computeLocalCacheSizeBytes(),
+            onClearCache = { vm.clearLocalCache() },
+            onDismiss = { showMediaInsightsSheet = false },
+        )
+    }
+    if (showCatchUpSheet && chat != null) {
+        RebornCatchUpSummarySheet(
+            chatName = peerDisplayName,
+            messages = allMessages,
+            theme = chatTheme,
+            onDismiss = { showCatchUpSheet = false },
+        )
+    }
+    reminderTargetMsg?.let { rMsg ->
+        RebornReminderPickerSheet(
+            previewText = rMsg.text,
+            theme = chatTheme,
+            onDismiss = { reminderTargetMsg = null },
+            onPickMinutes = { mins ->
+                vm.addMessageReminder(chatId, rMsg.id, rMsg.text, mins)
+                Toast.makeText(context, "تم ضبط التذكير بنجاح ⏰", Toast.LENGTH_SHORT).show()
+            },
+        )
+    }
+}
+
+@Composable
+private fun MessengerCircleAction(
+    icon: ImageVector,
+    label: String,
+    tint: Color,
+    onClick: () -> Unit,
+) {
+    val palette = LocalSirajPalette.current
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(5.dp),
+        modifier = Modifier.clickable(onClick = onClick),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(46.dp)
+                .clip(CircleShape)
+                .background(palette.elevated),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(22.dp))
+        }
+        Text(label, style = MaterialTheme.typography.labelSmall, color = palette.text)
     }
 }

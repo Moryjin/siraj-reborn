@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Forum
@@ -34,6 +35,7 @@ import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material.icons.rounded.WifiTethering
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -392,10 +394,10 @@ enum class SirajBottomTab(
     val label: String,
     val icon: ImageVector,
 ) {
-    CHATS("chats", "المحادثات", Icons.Rounded.Forum),
-    LAN("lan", "غرفة LAN", Icons.Rounded.WifiTethering),
-    COMMUNITY("community", "المجتمع", Icons.Rounded.Groups),
-    SETTINGS("settings", "الإعدادات", Icons.Rounded.Tune),
+    CHATS("chats", "الدردشات", Icons.Rounded.Forum),
+    COMMUNITY("community", "القصص", Icons.Rounded.AutoStories),
+    CALLS("calls", "المكالمات", Icons.Rounded.Videocam),
+    PEOPLE("people", "الأشخاص", Icons.Rounded.Groups),
 }
 
 @Composable
@@ -408,85 +410,71 @@ fun SirajFloatingBottomBar(
     val strings = LocalSirajStrings.current
     fun tabLabel(tab: SirajBottomTab): String = when (tab) {
         SirajBottomTab.CHATS -> strings.tabChats
-        SirajBottomTab.LAN -> strings.tabLan
         SirajBottomTab.COMMUNITY -> strings.tabCommunity
-        SirajBottomTab.SETTINGS -> strings.tabSettings
+        SirajBottomTab.CALLS -> if (strings.tabChats == "Chats") "Calls" else "المكالمات"
+        SirajBottomTab.PEOPLE -> if (strings.tabChats == "Chats") "People" else "الأشخاص"
     }
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(palette.background)
-            .navigationBarsPadding()
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+    Surface(
+        color = palette.surface,
+        border = BorderStroke(0.5.dp, palette.border),
+        shadowElevation = 0.dp,
+        modifier = Modifier.fillMaxWidth(),
     ) {
-        Surface(
-            shape = RoundedCornerShape(24.dp),
-            color = palette.surface,
-            border = BorderStroke(1.dp, palette.border),
-            shadowElevation = 6.dp,
-            modifier = Modifier.fillMaxWidth(),
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.SpaceAround,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(6.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                SirajBottomTab.entries.forEach { tab ->
-                    val selected = currentRoute == tab.route
-                    val bg by animateColorAsState(
-                        if (selected) palette.primarySoft else Color.Transparent,
-                        label = "tabBg",
-                    )
-                    val fg by animateColorAsState(
-                        if (selected) palette.primary else palette.muted,
-                        label = "tabFg",
-                    )
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(18.dp))
-                            .background(bg)
-                            .clickable { onSelect(tab) }
-                            .padding(vertical = 8.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Box(contentAlignment = Alignment.TopEnd) {
-                                Icon(
-                                    imageVector = tab.icon,
-                                    contentDescription = tabLabel(tab),
-                                    tint = fg,
-                                    modifier = Modifier
-                                        .padding(horizontal = 8.dp, vertical = 2.dp)
-                                        .size(22.dp),
+            SirajBottomTab.entries.forEach { tab ->
+                val selected = currentRoute == tab.route
+                val fg by animateColorAsState(
+                    if (selected) palette.primary else palette.muted,
+                    label = "tabFg",
+                )
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable { onSelect(tab) }
+                        .padding(vertical = 4.dp),
+                ) {
+                    Box(contentAlignment = Alignment.TopEnd) {
+                        Icon(
+                            imageVector = tab.icon,
+                            contentDescription = tabLabel(tab),
+                            tint = fg,
+                            modifier = Modifier
+                                .padding(horizontal = 10.dp, vertical = 2.dp)
+                                .size(25.dp),
+                        )
+                        if (tab == SirajBottomTab.CHATS && unreadChatsCount > 0) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(Color(0xFFEF4444))
+                                    .padding(horizontal = 5.dp, vertical = 1.dp),
+                            ) {
+                                Text(
+                                    text = if (unreadChatsCount > 99) "99+" else unreadChatsCount.toString(),
+                                    color = Color.White,
+                                    fontSize = 9.5.sp,
+                                    fontWeight = FontWeight.Bold,
                                 )
-                                if (tab == SirajBottomTab.CHATS && unreadChatsCount > 0) {
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(CircleShape)
-                                            .background(palette.primary)
-                                            .padding(horizontal = 5.dp, vertical = 1.dp),
-                                    ) {
-                                        Text(
-                                            text = if (unreadChatsCount > 99) "99+" else unreadChatsCount.toString(),
-                                            color = palette.primaryInk,
-                                            fontSize = 9.sp,
-                                            fontWeight = FontWeight.Bold,
-                                        )
-                                    }
-                                }
                             }
-                            Text(
-                                text = tabLabel(tab),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = fg,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
                         }
                     }
+                    Text(
+                        text = tabLabel(tab),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                        color = fg,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }

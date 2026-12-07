@@ -117,4 +117,37 @@ object RebornBubbleHelper {
             true
         }.getOrDefault(false)
     }
+
+    fun postReminderNotification(
+        context: Context,
+        reminderId: String,
+        chatId: String,
+        chatName: String,
+        previewText: String,
+    ) {
+        runCatching {
+            ensureChannel(context)
+            val intent = Intent(context, MainActivity::class.java).apply {
+                action = Intent.ACTION_VIEW
+                data = Uri.parse("sirajreborn://chat/${Uri.encode(chatId)}")
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            }
+            val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            } else {
+                PendingIntent.FLAG_UPDATE_CURRENT
+            }
+            val pi = PendingIntent.getActivity(context, reminderId.hashCode(), intent, flags)
+            val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+                .setSmallIcon(R.mipmap.ic_launcher)
+                .setContentTitle("تذكير من محادثة $chatName ⏰")
+                .setContentText(previewText)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setContentIntent(pi)
+                .setAutoCancel(true)
+                .build()
+            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            nm.notify(reminderId.hashCode(), notification)
+        }
+    }
 }

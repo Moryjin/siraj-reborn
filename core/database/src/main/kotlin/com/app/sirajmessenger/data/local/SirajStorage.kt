@@ -30,11 +30,15 @@ import com.app.sirajmessenger.data.model.E2eePrivateIdentity
 import com.app.sirajmessenger.data.model.IceServerConfig
 import com.app.sirajmessenger.data.model.MediaAttachment
 import com.app.sirajmessenger.data.model.MessageDeliveryStatus
+import com.app.sirajmessenger.data.model.MessageReminder
 import com.app.sirajmessenger.data.model.PostAudience
 import com.app.sirajmessenger.data.model.PostComment
+import com.app.sirajmessenger.data.model.QuickReplyTemplate
 import com.app.sirajmessenger.data.model.RebornBubbleNote
 import com.app.sirajmessenger.data.model.RebornChatCustomization
+import com.app.sirajmessenger.data.model.RebornPowerCatalog
 import com.app.sirajmessenger.data.model.ReplyReference
+import com.app.sirajmessenger.data.model.ScheduledMessage
 import com.app.sirajmessenger.data.model.SIRAJ_SCHEMA_VERSION
 import com.app.sirajmessenger.data.model.SafetyReport
 import com.app.sirajmessenger.data.model.SirajAccentPreset
@@ -438,6 +442,44 @@ class SirajStorage(context: Context) {
         securePrefs.edit().putString(KEY_REBORN_BUBBLE_NOTES, encoded).apply()
     }
 
+    fun loadScheduledMessages(): List<ScheduledMessage> {
+        val raw = securePrefs.getString(KEY_REBORN_SCHEDULED_MSGS, null) ?: return emptyList()
+        return runCatching { rebornJson.decodeFromString<List<ScheduledMessage>>(raw) }.getOrDefault(emptyList())
+    }
+
+    fun saveScheduledMessages(items: List<ScheduledMessage>) {
+        securePrefs.edit().putString(KEY_REBORN_SCHEDULED_MSGS, rebornJson.encodeToString(items)).apply()
+    }
+
+    fun loadReminders(): List<MessageReminder> {
+        val raw = securePrefs.getString(KEY_REBORN_REMINDERS, null) ?: return emptyList()
+        return runCatching { rebornJson.decodeFromString<List<MessageReminder>>(raw) }.getOrDefault(emptyList())
+    }
+
+    fun saveReminders(items: List<MessageReminder>) {
+        securePrefs.edit().putString(KEY_REBORN_REMINDERS, rebornJson.encodeToString(items)).apply()
+    }
+
+    fun loadQuickReplies(): List<QuickReplyTemplate> {
+        val raw = securePrefs.getString(KEY_REBORN_QUICK_REPLIES, null) ?: return RebornPowerCatalog.defaultQuickReplies
+        return runCatching {
+            rebornJson.decodeFromString<List<QuickReplyTemplate>>(raw).ifEmpty { RebornPowerCatalog.defaultQuickReplies }
+        }.getOrDefault(RebornPowerCatalog.defaultQuickReplies)
+    }
+
+    fun saveQuickReplies(items: List<QuickReplyTemplate>) {
+        securePrefs.edit().putString(KEY_REBORN_QUICK_REPLIES, rebornJson.encodeToString(items)).apply()
+    }
+
+    fun loadConsumedViewOnceIds(): Set<String> {
+        val raw = securePrefs.getString(KEY_REBORN_VIEW_ONCE_OPENED, null) ?: return emptySet()
+        return runCatching { rebornJson.decodeFromString<List<String>>(raw).toSet() }.getOrDefault(emptySet())
+    }
+
+    fun saveConsumedViewOnceIds(ids: Set<String>) {
+        securePrefs.edit().putString(KEY_REBORN_VIEW_ONCE_OPENED, rebornJson.encodeToString(ids.toList())).apply()
+    }
+
     suspend fun wipeAllLocalData() = withContext(Dispatchers.IO) {
         writeMutex.withLock {
             securePrefs.edit().clear().commit()
@@ -498,6 +540,10 @@ class SirajStorage(context: Context) {
         private const val KEY_CUSTOM_SUPA_KEY = "custom_supabase_key"
         private const val KEY_REBORN_CUSTOMIZATIONS = "reborn_chat_customizations_v1"
         private const val KEY_REBORN_BUBBLE_NOTES = "reborn_bubble_notes_v1"
+        private const val KEY_REBORN_SCHEDULED_MSGS = "reborn_scheduled_msgs_v1"
+        private const val KEY_REBORN_REMINDERS = "reborn_reminders_v1"
+        private const val KEY_REBORN_QUICK_REPLIES = "reborn_quick_replies_v1"
+        private const val KEY_REBORN_VIEW_ONCE_OPENED = "reborn_view_once_opened_v1"
     }
 }
 
