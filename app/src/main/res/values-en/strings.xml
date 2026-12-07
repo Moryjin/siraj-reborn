@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Siraj Reborn</string>
+    <string name="app_tagline">Messenger-grade Arabic social chat connected to Siraj</string>
+    <string name="cd_back">Back</string>
+    <string name="cd_send">Send</string>
+    <string name="cd_voice_call">Voice Call</string>
+    <string name="cd_video_call">Video Call</string>
+    <string name="cd_attach_image">Attach Image</string>
+    <string name="cd_attach_file">Attach File</string>
+    <string name="cd_record_voice">Record Voice Note</string>
+</resources>

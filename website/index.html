@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Siraj Reborn v1.0.0 — سراج ريبورن | تجربة مسنجر عربية متصلة بسراج</title>
+  <meta name="description" content="Siraj Reborn v1.0.0: تطبيق مراسلة عربي أصلي بنمط فيسبوك مسنجر متصل 100% بشبكة Siraj — 8 ثيمات تدرّج، وضع التلاشي مع 100 رسالة ساخرة للسكرين شوت، استطلاعات رأي، هدايا، وفقاعات عائمة." />
+  <link rel="icon" type="image/png" href="assets/icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="pulse-backdrop" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top">
+        <img src="assets/icon.png" alt="Siraj Reborn Icon" />
+        <div>
+          <span class="brand-title">Siraj Reborn</span>
+          <span class="brand-sub">Electric Pulse Messenger · v1.0.0</span>
+        </div>
+      </a>
+
+      <nav class="nav-links" aria-label="التنقل">
+        <a href="#features">ميزات مسنجر</a>
+        <a href="#showcase">معرض الشاشات</a>
+        <a href="#download">التحميل</a>
+        <a href="https://github.com/Moryjin/siraj">تطبيق Siraj الشقيق</a>
+      </nav>
+
+      <div class="theme-switcher" role="group" aria-label="ثيم الموقع">
+        <button class="theme-btn active" type="button" data-set-theme="dark">داكن</button>
+        <button class="theme-btn" type="button" data-set-theme="light">فاتح</button>
+        <button class="theme-btn" type="button" data-set-theme="amoled">AMOLED</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <div class="eyebrow">
+            <span class="live-dot" aria-hidden="true"></span>
+            <span>متصل 100% بشبكة Siraj الحية · Google Tink E2EE + WebRTC</span>
+          </div>
+          <h1>
+            سراج يولد من جديد...
+            <span class="grad-text">بتجربة مسنجر متكاملة.</span>
+          </h1>
+          <p class="hero-lead">
+            <strong>سراج ريبورن (<code>Siraj Reborn v1.0.0</code>)</strong> يُثبّت بجانب <code>Siraj</code> ويتواصل مع مستخدميه لحظياً على نفس السحابة، مع إضافة <code>8</code> ثيمات دردشة متدرّجة، شريط النشطين والملاحظات الفقاعية <code>24h</code>، وضع التلاشي <code>Vanish Mode</code> المدمج بدرع الـ <code>100</code> رسالة ساخرة، استطلاعات الرأي التفاعلية، وتغليف الهدايا والفقاعات العائمة!
+          </p>
+
+          <div class="cta-row">
+            <a class="btn btn-primary" href="https://github.com/Moryjin/siraj-reborn/releases/latest">
+              تحميل Siraj Reborn v1.0.0 APK
+            </a>
+            <a class="btn btn-ghost" href="https://github.com/Moryjin/siraj-reborn">
+              استعراض المستودع على GitHub
+            </a>
+          </div>
+
+          <div class="stats-row">
+            <div class="stat">
+              <strong>100% متوافق</strong>
+              <span>مراسلة ومكالمات حية مع <code>Siraj v6</code></span>
+            </div>
+            <div class="stat">
+              <strong>8 ثيمات</strong>
+              <span>تدرّجات حية + ألقاب لكل محادثة</span>
+            </div>
+            <div class="stat">
+              <strong>100 رسالة</strong>
+              <span>درع ساخر ضد لقطات الشاشة في <code>Vanish</code></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive Electric Pulse Messenger Playground -->
+        <div class="sim-column" aria-label="محاكي مسنجر تفاعلي حي">
+          <div class="swatch-bar" aria-label="اختر ثيم المحادثة">
+            <button class="swatch-btn active" type="button" title="Electric Cobalt" data-c1="#0084ff" data-c2="#5b4bff" style="background:linear-gradient(135deg,#0084ff,#5b4bff)"></button>
+            <button class="swatch-btn" type="button" title="Aurora Violet" data-c1="#7c3aed" data-c2="#ec4899" style="background:linear-gradient(135deg,#7c3aed,#ec4899)"></button>
+            <button class="swatch-btn" type="button" title="Sunset Rose" data-c1="#f43f5e" data-c2="#fb923c" style="background:linear-gradient(135deg,#f43f5e,#fb923c)"></button>
+            <button class="swatch-btn" type="button" title="Emerald Glass" data-c1="#059669" data-c2="#06b6d4" style="background:linear-gradient(135deg,#059669,#06b6d4)"></button>
+            <button class="swatch-btn" type="button" title="Royal Amber" data-c1="#d97706" data-c2="#f59e0b" style="background:linear-gradient(135deg,#d97706,#f59e0b)"></button>
+            <button class="sim-toggle-pill" type="button" id="vanish-toggle">وضع التلاشي</button>
+            <button class="sim-toggle-pill" type="button" id="roast-trigger">تجربة سكرين #4</button>
+          </div>
+
+          <div class="phone-frame">
+            <div class="phone-screen" id="sim-phone">
+              <div class="p-top">
+                <div class="p-user">
+                  <div class="p-avatar">أ</div>
+                  <div class="p-meta">
+                    <strong>أمينة (لقب مخصص)</strong>
+                    <span id="sim-status">نشطة الآن · متصلة عبر Siraj v6</span>
+                  </div>
+                </div>
+                <span style="font-size:0.75rem;color:var(--muted);">E2EE · 60-digit</span>
+              </div>
+
+              <div class="bubble-in">
+                أهلاً! أرسلت لك من تطبيق سراج v6 — وصلت رسالتي عندك فوراً؟
+              </div>
+
+              <div class="bubble-out">
+                وصلت لحظياً! جرّب فتح رسالة الهدية والتصويت في الاستطلاع بالأسفل:
+              </div>
+
+              <button class="gift-card" type="button" id="gift-btn">
+                رسالة هدية مغلّفة — اضغط لفتح المفاجأة
+              </button>
+
+              <div class="poll-box">
+                <h4>استطلاع حي: أفضل ميزة في سراج ريبورن؟</h4>
+                <button class="poll-opt voted" type="button" data-poll-idx="0">
+                  <span class="poll-fill" style="width:62%"></span>
+                  <span style="position:relative">8 ثيمات تدرّج + فقاعات عائمة</span>
+                  <span style="position:relative" class="poll-pct">62%</span>
+                </button>
+                <button class="poll-opt" type="button" data-poll-idx="1">
+                  <span class="poll-fill" style="width:38%"></span>
+                  <span style="position:relative">وضع التلاشي + الـ 100 رسالة الساخرة</span>
+                  <span style="position:relative" class="poll-pct">38%</span>
+                </button>
+              </div>
+
+              <div class="voice-row">
+                <span>مذكرة صوتية · 0:24 (AAC)</span>
+                <button class="speed-btn" type="button" id="speed-btn">1x</button>
+              </div>
+
+              <div class="roast-banner" id="roast-box"></div>
+
+              <div class="seen-row">
+                <span class="seen-dot">أ</span>
+                <span>شوهدت بواسطة أمينة للتو</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="features">
+      <div class="container">
+        <span class="section-kicker">Messenger Superpowers</span>
+        <h2>كل ما تحبه في فيسبوك مسنجر... مع خصوصية وتشفير سراج</h2>
+        <p class="section-desc">
+          كل ميزة جديدة مبنية بطبقة ترميز <code>RebornWireCodec</code> متوافقة عكسياً بحيث يراها مستخدم <code>Siraj v6.1.0</code> نصاً منظماً واضحاً بينما يستمتع بها مستخدم <code>Siraj Reborn</code> ببطاقات تفاعلية حية.
+        </p>
+
+        <div class="bento-grid">
+          <article class="bento-card span-7">
+            <span class="tag-pill">Active Now + 24h Bubble Notes</span>
+            <h3>شريط المتصلين الآن وفقاعات الأفكار اليومية</h3>
+            <p>
+              شارك حالتك القصيرة فوق صورتك لمدة 24 ساعة وتصفّح أصدقائك النشطين الآن بشارة خضراء وحلقات قصص متوهجة في أعلى قائمة الدردشات.
+            </p>
+          </article>
+
+          <article class="bento-card span-5">
+            <span class="tag-pill pink">8 Per-Chat Themes</span>
+            <h3>تخصيص كامل لكل محادثة على حدة</h3>
+            <p>
+              تدرّجات حية لكل محادثة، ألقاب مخصصة للأصدقاء، وزر تفاعل سريع بضغطة مطوّلة لإرسال إيموجي عملاق <code>52sp</code>.
+            </p>
+          </article>
+
+          <article class="bento-card span-5">
+            <span class="tag-pill pink">Vanish Mode + 100 Roasts</span>
+            <h3>وضع التلاشي مع درع الـ 100 رسالة ساخرة</h3>
+            <p>
+              رسائل تختفي تلقائياً عند الخروج من المحادثة مع حماية <code>FLAG_SECURE</code> ورشق تلقائي من <code>100</code> رسالة ساخرة عربية عند محاولات السكرين شوت المتكررة!
+            </p>
+          </article>
+
+          <article class="bento-card span-7">
+            <span class="tag-pill">Android Bubbles + Voice Speed + Polls</span>
+            <h3>فقاعات أندرويد العائمة، استطلاعات حية، وصوتيات 2x</h3>
+            <p>
+              افتح أي دردشة كفقاعة عائمة عبر <code>Android Bubbles API</code>، صوّت في الاستطلاعات داخل المحادثة، وسرّع المذكرات الصوتية إلى <code>1.5x</code> و<code>2x</code> بضغطة واحدة.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="showcase">
+      <div class="container">
+        <span class="section-kicker">Electric Pulse Visuals</span>
+        <h2>أربع واجهات مصمّمة بدقة بكسل وبثلاثة أوضاع ألوان</h2>
+        <p class="section-desc">
+          استعراض حقيقي لقائمة الدردشات والنشطين، المحادثات المتدرّجة مع الاستطلاعات والهدايا، وضع التلاشي الأسود مع درع السكرين شوت، وشاشة التخصيص في النمط الفاتح.
+        </p>
+        <div class="gallery-frame">
+          <img src="assets/siraj-reborn-screens-showcase.png" alt="معرض شاشات سراج ريبورن" loading="lazy" />
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="download">
+      <div class="container">
+        <div class="download-box">
+          <div>
+            <span class="section-kicker">Android 7.0+ · Side-by-Side Ready</span>
+            <h2 style="margin:0.3rem 0 0.45rem;">ثبّت Siraj Reborn بجانب Siraj الآن</h2>
+            <p class="section-desc" style="margin-bottom:0;">
+              يأتي بحزمة مستقلة <code>com.moryjin.sirajreborn</code> وبناء موثّق عبر <code>GitHub Actions</code> مع بصمات <code>SHA-256</code> لملفي <code>APK</code> و<code>Play AAB</code>.
+            </p>
+          </div>
+          <div class="cta-row" style="margin-bottom:0;">
+            <a class="btn btn-primary" href="https://github.com/Moryjin/siraj-reborn/releases/latest">صفحة الإصدار v1.0.0</a>
+            <a class="btn btn-ghost" href="https://github.com/Moryjin/siraj">مشروع Siraj الأصلي</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span><strong>Siraj Reborn v1.0.0</strong> — Electric Pulse Messenger · رخصة MIT</span>
+      <span>تطوير <a href="https://github.com/Moryjin">Moryjin</a> · متصل 100% بشبكة <a href="https://github.com/Moryjin/siraj">Siraj</a></span>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const root = document.documentElement;
+      document.querySelectorAll("[data-set-theme]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          root.setAttribute("data-theme", btn.getAttribute("data-set-theme"));
+          document.querySelectorAll("[data-set-theme]").forEach((b) => b.classList.toggle("active", b === btn));
+        });
+      });
+
+      document.querySelectorAll(".swatch-btn").forEach((sw) => {
+        sw.addEventListener("click", () => {
+          root.style.setProperty("--chat-start", sw.getAttribute("data-c1"));
+          root.style.setProperty("--chat-end", sw.getAttribute("data-c2"));
+          document.querySelectorAll(".swatch-btn").forEach((b) => b.classList.toggle("active", b === sw));
+        });
+      });
+
+      const giftBtn = document.getElementById("gift-btn");
+      let unwrapped = false;
+      giftBtn.addEventListener("click", () => {
+        unwrapped = !unwrapped;
+        giftBtn.textContent = unwrapped
+          ? "تم فتح الهدية: أهلاً بك في سراج ريبورن — تواصل أسرع وأجمل!"
+          : "رسالة هدية مغلّفة — اضغط لفتح المفاجأة";
+      });
+
+      let votes = [8, 5];
+      let myVote = 0;
+      const pollBtns = document.querySelectorAll("[data-poll-idx]");
+      function renderPoll() {
+        const total = votes[0] + votes[1];
+        pollBtns.forEach((btn, idx) => {
+          const pct = Math.round((votes[idx] / total) * 100);
+          btn.classList.toggle("voted", myVote === idx);
+          btn.querySelector(".poll-fill").style.width = pct + "%";
+          btn.querySelector(".poll-pct").textContent = pct + "%";
+        });
+      }
+      pollBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.getAttribute("data-poll-idx"));
+          if (myVote !== idx) {
+            votes[myVote] = Math.max(1, votes[myVote] - 1);
+            votes[idx] += 1;
+            myVote = idx;
+            renderPoll();
+          }
+        });
+      });
+
+      const speeds = ["1x", "1.5x", "2x"];
+      let sIdx = 0;
+      const speedBtn = document.getElementById("speed-btn");
+      speedBtn.addEventListener("click", () => {
+        sIdx = (sIdx + 1) % speeds.length;
+        speedBtn.textContent = speeds[sIdx];
+      });
+
+      const phone = document.getElementById("sim-phone");
+      const simStatus = document.getElementById("sim-status");
+      const vanishBtn = document.getElementById("vanish-toggle");
+      vanishBtn.addEventListener("click", () => {
+        const on = phone.classList.toggle("vanish");
+        vanishBtn.classList.toggle("vanish-on", on);
+        simStatus.textContent = on ? "وضع التلاشي مفعّل — تختفي الرسائل عند الخروج" : "نشطة الآن · متصلة عبر Siraj v6";
+      });
+
+      const roasts = [
+        "محاولة #4! هل تظن أن زر السكرين شوت سيفتح لك خزنة البنك المركزي؟",
+        "محاولة #5! إصبعك أسرع من معالج الهاتف، لكن درع سراج ريبورن أسرع منكما معاً!",
+        "محاولة #6! نصيحة ودّية: جرب تصوير الشاشة بكاميرا نوكيا 3310 ربما تنجح!"
+      ];
+      let rIdx = 0;
+      const roastBtn = document.getElementById("roast-trigger");
+      const roastBox = document.getElementById("roast-box");
+      roastBtn.addEventListener("click", () => {
+        roastBox.textContent = roasts[rIdx % roasts.length];
+        roastBox.classList.add("visible");
+        rIdx += 1;
+      });
+    })();
+  </script>
+</body>
+</html>
