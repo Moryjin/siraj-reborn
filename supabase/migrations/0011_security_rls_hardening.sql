@@ -1,8 +1,14 @@
 -- Siraj / Siraj Reborn — Migration 0011: Additive Security & RLS Hardening
--- Closes Phase 0 Audit Findings: C-01, C-02, C-06, H-08, and conditional 0010 hardening.
+-- Byte-for-byte identical in both siraj and siraj-reborn repositories.
+-- Closes Phase 0 Audit Findings: C-01, C-02, C-06, and H-08.
+-- Note: Reborn-only table hardening (reborn_bubble_notes) lives in siraj-reborn
+--       migration 1001_reborn_bubble_notes_rls.sql (1000+ range).
 -- Additive & idempotent: DOES NOT modify historical migrations 0001..0010 or delete user data.
+-- Transaction handling: NO BEGIN/COMMIT here; scripts/apply_migrations.sh executes each file
+--   and its tracking insert inside a single psql -1 transaction. If pasting manually into
+--   Supabase SQL Editor, wrap the script in BEGIN; ... COMMIT; (see supabase/migrations/README.md).
 -- Companion rollback file: supabase/migrations/rollback/0011_security_rls_hardening.rollback.sql
--- Manual 2-account verification suite: docs/RLS_TEST_MATRIX_0011.md
+-- Manual verification suite: docs/RLS_TEST_MATRIX_0011.md
 
 -- =========================================================================
 -- 0. HELPER: Safe UUID syntax check (prevents cast errors on legacy paths)
@@ -27,8 +33,16 @@ grant execute on function public.is_valid_uuid(text) to authenticated;
 --   - Existing 7-day signed URLs remain valid until expiry (no sudden link break).
 --   - Standard paths (<uid>/<conv_uuid>/<file>) are authorized for uploader OR conversation members.
 --   - Legacy non-UUID paths (if any exist) remain readable ONLY for uploader OR members of a
---     conversation whose messages.media_url references that exact object path.
---   - After migrating any non-UUID legacy paths, the legacy branch below can be retired in 0012+.
+--     conversation where a message SENT BY THE UPLOADER (m.sender_id::text = folder segment [1])
+--     references that exact object path in messages.media_url. This prevents a third party from
+--     self-granting read access by posting someone else's legacy object path in a message.
+--   - RETIREMENT PLAN FOR LEGACY BRANCH (c):
+--     1. Run on staging/production SQL Editor:
+--          select count(*) from storage.objects
+--          where bucket_id = 'siraj-media'
+--            and not public.is_valid_uuid((storage.foldername(name))[2]);
+--     2. If count = 0 (or once all legacy objects are copied to <uid>/<conv_uuid>/<file> and
+--        corresponding messages.media_url rows are updated), add migration 0012+ dropping branch (c).
 
 do $$
 begin
@@ -49,13 +63,14 @@ begin
               public.is_valid_uuid((storage.foldername(name))[2])
               and public.is_conversation_member(((storage.foldername(name))[2])::uuid)
             )
-            -- (c) Legacy transition fallback for pre-UUID object paths referenced in member messages
+            -- (c) Legacy transition fallback: sender MUST match folder owner [1] (retire in 0012+)
             or (
               not public.is_valid_uuid((storage.foldername(name))[2])
               and exists (
                 select 1
                 from public.messages m
                 where public.is_conversation_member(m.conversation_id)
+                  and m.sender_id::text = (storage.foldername(storage.objects.name))[1]
                   and m.media_url is not null
                   and position(storage.objects.name in m.media_url) > 0
               )
@@ -140,13 +155,14 @@ begin
     return new;
   end if;
 
-  if new.conversation_id <> old.conversation_id or new.user_id <> old.user_id then
+  if new.conversation_id is distinct from old.conversation_id
+     or new.user_id is distinct from old.user_id then
     raise exception 'Cannot reassign conversation_id or user_id on conversation_members';
   end if;
 
   if new.role is distinct from old.role then
     -- Never allow self-escalation
-    if old.user_id = v_uid then
+    if old.user_id is not distinct from v_uid then
       raise exception 'Users cannot change their own conversation role';
     end if;
 
@@ -159,7 +175,7 @@ begin
       raise exception 'Only group owners or admins can modify member roles';
     end if;
 
-    if (old.role = 'owner' or new.role = 'owner') and v_caller_role <> 'owner' then
+    if (old.role = 'owner' or new.role = 'owner') and v_caller_role is distinct from 'owner' then
       raise exception 'Only a group owner can assign or modify the owner role';
     end if;
   end if;
@@ -185,7 +201,7 @@ begin
     return new;
   end if;
 
-  if new.id <> old.id then
+  if new.id is distinct from old.id then
     raise exception 'Cannot change profile id';
   end if;
 
@@ -236,7 +252,7 @@ begin
     return new;
   end if;
 
-  if new.author_id <> v_uid then
+  if new.author_id is distinct from v_uid then
     raise exception 'author_id must match authenticated user';
   end if;
 
@@ -249,7 +265,8 @@ begin
   end if;
 
   v_clean_submitted := lower(regexp_replace(trim(coalesce(new.author_handle, '')), '^@+', ''));
-  if v_clean_submitted <> '' and v_clean_submitted <> lower(v_profile.siraj_id) then
+  if v_clean_submitted is distinct from ''
+     and v_clean_submitted is distinct from lower(v_profile.siraj_id) then
     raise exception 'Cannot spoof another user''s author_handle';
   end if;
 
@@ -319,7 +336,7 @@ create policy "social_stories_delete_own"
   using (auth.uid() = author_id);
 
 -- =========================================================================
--- 4. H-08: MESSAGE IMMUTABILITY GUARD, STRONGER GROUP INVITES & PREKEY BLOCK GUARD
+-- 4. H-08: MESSAGE IMMUTABILITY GUARD, STRONGER GROUP INVITES & PREKEY GUARD
 -- =========================================================================
 
 create or replace function public.guard_message_update()
@@ -333,9 +350,17 @@ begin
     return new;
   end if;
 
-  if new.id <> old.id
-     or new.conversation_id <> old.conversation_id
-     or new.sender_id <> old.sender_id
+  -- Defense-in-depth sender guard independent of RLS policies.
+  -- Legitimate paths verified unaffected: sender body edit, sender delete-for-everyone
+  -- tombstone, sender hard DELETE (not UPDATE), message_reactions (separate table),
+  -- and mark_conversation_read (updates conversation_members.last_read_at).
+  if old.sender_id is distinct from auth.uid() then
+    raise exception 'Only the message sender can modify a message';
+  end if;
+
+  if new.id is distinct from old.id
+     or new.conversation_id is distinct from old.conversation_id
+     or new.sender_id is distinct from old.sender_id
      or new.created_at is distinct from old.created_at
      or new.reply_to_id is distinct from old.reply_to_id
      or new.core_envelope_id is distinct from old.core_envelope_id
@@ -358,7 +383,9 @@ create trigger trg_guard_message_update
   before update on public.messages
   for each row execute function public.guard_message_update();
 
--- Upgrade auto-generated group invite codes from 24-bit (6 hex) to 64-bit (16 hex) via pgcrypto
+-- Upgrade auto-generated group invite codes from 6 hex chars to 16 hex chars using built-in
+-- pg_catalog.gen_random_uuid() (works on Supabase and local Postgres without extensions schema).
+-- Also fix upper() ordering before regexp_replace so lowercase custom codes are preserved.
 -- Existing 6-char codes continue to work cleanly in join_group_by_invite.
 create or replace function public.create_siraj_group(
     p_title text,
@@ -375,8 +402,8 @@ declare
     v_uid uuid := auth.uid();
     v_conv_id uuid;
     v_code text := coalesce(
-        nullif(upper(regexp_replace(coalesce(p_invite_code, ''), '[^A-Z0-9-]', '', 'g')), ''),
-        'GRP-' || upper(encode(gen_random_bytes(8), 'hex'))
+        nullif(regexp_replace(upper(coalesce(p_invite_code, '')), '[^A-Z0-9-]', '', 'g'), ''),
+        'GRP-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 16))
     );
 begin
     if v_uid is null then
@@ -405,7 +432,59 @@ begin
 end;
 $$;
 
--- Reject claiming peer E2EE one-time prekeys when a mutual block exists
+-- Exact copy of 0008 join_group_by_invite with ONLY upper()/regexp_replace() order fixed.
+create or replace function public.join_group_by_invite(p_invite_code text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+    v_uid uuid := auth.uid();
+    v_clean text := regexp_replace(upper(coalesce(p_invite_code, '')), '[^A-Z0-9-]', '', 'g');
+    v_meta record;
+begin
+    if v_uid is null then
+        raise exception 'Not authenticated';
+    end if;
+    select * into v_meta from public.group_metadata where invite_code = v_clean limit 1;
+    if not found then
+        return null;
+    end if;
+
+    insert into public.conversation_members (conversation_id, user_id, role)
+    values (v_meta.conversation_id, v_uid, 'member')
+    on conflict (conversation_id, user_id) do nothing;
+
+    return jsonb_build_object(
+        'conversationId', v_meta.conversation_id,
+        'title', v_meta.title,
+        'description', v_meta.description,
+        'inviteCode', v_meta.invite_code,
+        'isPublic', v_meta.is_public,
+        'pinnedAnnouncement', v_meta.pinned_announcement
+    );
+end;
+$$;
+
+-- Internal per-(caller, peer) rate-limit counter table for claim_peer_e2ee_bundle.
+-- Closed by RLS with zero privileges for public, anon, or authenticated.
+-- NOTE: Mitigates single-account OPK exhaustion loops ONLY; does NOT prevent
+--       distributed multi-account (Sybil) OPK exhaustion attacks.
+create table if not exists public.e2ee_bundle_claim_rate_limits (
+    caller_id uuid not null,
+    peer_id uuid not null,
+    window_started_at timestamptz not null default now(),
+    claim_count integer not null default 0,
+    primary key (caller_id, peer_id)
+);
+
+alter table public.e2ee_bundle_claim_rate_limits enable row level security;
+revoke all on table public.e2ee_bundle_claim_rate_limits from public, anon, authenticated;
+
+-- Reject claiming peer E2EE one-time prekeys when a mutual block exists, and enforce a
+-- simple per-(caller, peer) rate limit (max 10 claims per 10-minute window).
+-- Does NOT alter key selection, OPK claiming logic, or wire payload structure.
 create or replace function public.claim_peer_e2ee_bundle(p_peer_handle text)
 returns jsonb
 language plpgsql
@@ -416,6 +495,7 @@ declare
     v_caller uuid := auth.uid();
     v_clean_handle text := lower(regexp_replace(trim(both '@' from coalesce(p_peer_handle, '')), '[^a-z0-9._-]', '', 'g'));
     v_peer_id uuid;
+    v_claim_count integer;
     v_bundle record;
     v_opk record;
 begin
@@ -438,6 +518,28 @@ begin
            or (b.blocker_id = v_caller and b.blocked_id = v_peer_id)
     ) then
         return null;
+    end if;
+
+    -- Per-(caller, peer) fixed 10-minute window limit (max 10 claims).
+    -- Does NOT defend against multi-account (Sybil) exhaustion.
+    insert into public.e2ee_bundle_claim_rate_limits (caller_id, peer_id, window_started_at, claim_count)
+    values (v_caller, v_peer_id, now(), 1)
+    on conflict (caller_id, peer_id) do update
+        set window_started_at = case
+                when e2ee_bundle_claim_rate_limits.window_started_at < now() - interval '10 minutes'
+                    then now()
+                else e2ee_bundle_claim_rate_limits.window_started_at
+            end,
+            claim_count = case
+                when e2ee_bundle_claim_rate_limits.window_started_at < now() - interval '10 minutes'
+                    then 1
+                else e2ee_bundle_claim_rate_limits.claim_count + 1
+            end
+    returning claim_count into v_claim_count;
+
+    if v_claim_count > 10 then
+        raise exception 'Rate limit exceeded for E2EE prekey bundle claims'
+            using errcode = 'P0001';
     end if;
 
     select * into v_bundle
@@ -487,6 +589,9 @@ $$;
 revoke all on function public.create_siraj_group(text, text, boolean, text) from anon, public;
 grant execute on function public.create_siraj_group(text, text, boolean, text) to authenticated;
 
+revoke all on function public.join_group_by_invite(text) from anon, public;
+grant execute on function public.join_group_by_invite(text) to authenticated;
+
 revoke all on function public.claim_peer_e2ee_bundle(text) from anon, public;
 grant execute on function public.claim_peer_e2ee_bundle(text) to authenticated;
 
@@ -494,55 +599,3 @@ revoke all on function public.guard_conversation_member_update() from public, an
 revoke all on function public.guard_profile_sensitive_columns() from public, anon, authenticated;
 revoke all on function public.enforce_social_author_identity() from public, anon, authenticated;
 revoke all on function public.guard_message_update() from public, anon, authenticated;
-
--- =========================================================================
--- 5. CONDITIONAL 0010 HARDENING: public.reborn_bubble_notes (IF PRESENT)
--- =========================================================================
--- Safe on both siraj (without 0010) and siraj-reborn (with optional 0010).
--- Restricts reading 24h Thought Bubbles to non-blocked contacts (shared conversation
--- or followed handle) plus the author themselves.
-
-do $$
-begin
-  if to_regclass('public.reborn_bubble_notes') is not null then
-    execute 'drop policy if exists "reborn_notes_read_authenticated" on public.reborn_bubble_notes';
-    execute 'drop policy if exists "reborn_notes_read_non_blocked_contacts" on public.reborn_bubble_notes';
-    execute $pol$
-      create policy "reborn_notes_read_non_blocked_contacts"
-        on public.reborn_bubble_notes for select
-        to authenticated
-        using (
-          expires_at > now()
-          and (
-            user_id = auth.uid()
-            or (
-              not exists (
-                select 1 from public.user_blocks b
-                where (b.blocker_id = reborn_bubble_notes.user_id and b.blocked_id = auth.uid())
-                   or (b.blocker_id = auth.uid() and b.blocked_id = reborn_bubble_notes.user_id)
-              )
-              and (
-                exists (
-                  select 1
-                  from public.conversation_members m1
-                  join public.conversation_members m2
-                    on m2.conversation_id = m1.conversation_id
-                  where m1.user_id = auth.uid()
-                    and m2.user_id = reborn_bubble_notes.user_id
-                )
-                or exists (
-                  select 1
-                  from public.profiles p
-                  join public.user_follows uf
-                    on lower(regexp_replace(uf.following_handle, '^@+', '')) = lower(p.siraj_id)
-                  where p.id = reborn_bubble_notes.user_id
-                    and uf.follower_id = auth.uid()
-                )
-              )
-            )
-          )
-        )
-    $pol$;
-  end if;
-end;
-$$;

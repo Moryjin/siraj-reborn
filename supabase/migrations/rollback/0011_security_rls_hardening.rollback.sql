@@ -1,25 +1,15 @@
 -- Rollback for Migration 0011 (0011_security_rls_hardening.sql)
--- Reverts triggers, functions, and policies introduced by 0011 back to 0001..0010 behavior.
--- Non-destructive: DOES NOT drop any tables or delete any user data.
+-- Byte-for-byte identical in both siraj and siraj-reborn repositories.
+-- Reverts triggers, functions, and policies introduced by 0011 back to 0001..0009 behavior.
+-- Non-destructive: DOES NOT drop any tables (including e2ee_bundle_claim_rate_limits) or delete user data.
+-- Transaction handling: NO BEGIN/COMMIT inside this file; wrap manually in BEGIN; ... COMMIT;
+--   if executing via Supabase SQL Editor, or run with psql -1 -v ON_ERROR_STOP=1 -f.
+-- Note: Reborn-only reborn_bubble_notes rollback lives in siraj-reborn:
+--       supabase/migrations/rollback/1001_reborn_bubble_notes_rls.rollback.sql
 -- WARNING: Applying this rollback re-opens Phase 0 findings C-01, C-02, C-06, and H-08.
 -- Use ONLY for emergency regression recovery while diagnosing an issue.
 
--- 1. Revert conditional 0010 reborn_bubble_notes policy (if table exists)
-do $$
-begin
-  if to_regclass('public.reborn_bubble_notes') is not null then
-    execute 'drop policy if exists "reborn_notes_read_non_blocked_contacts" on public.reborn_bubble_notes';
-    execute $pol$
-      create policy "reborn_notes_read_authenticated"
-        on public.reborn_bubble_notes for select
-        to authenticated
-        using (expires_at > now())
-    $pol$;
-  end if;
-end;
-$$;
-
--- 2. Drop triggers & helper guard functions added by 0011
+-- 1. Drop triggers & helper guard functions added by 0011
 drop trigger if exists trg_guard_message_update on public.messages;
 drop trigger if exists trg_enforce_social_posts_author on public.social_posts;
 drop trigger if exists trg_enforce_social_comments_author on public.social_comments;
@@ -32,7 +22,7 @@ drop function if exists public.enforce_social_author_identity();
 drop function if exists public.guard_profile_sensitive_columns();
 drop function if exists public.guard_conversation_member_update();
 
--- 3. Restore prior social policies from 0008
+-- 2. Restore prior social policies from 0008
 drop policy if exists "social_comments_delete_own" on public.social_comments;
 drop policy if exists "social_stories_delete_own" on public.social_stories;
 drop policy if exists "social_comments_select_visible_post" on public.social_comments;
@@ -41,7 +31,7 @@ create policy "social_comments_select_auth"
   to authenticated
   using (true);
 
--- 4. Restore prior Storage policies from 0007
+-- 3. Restore prior Storage policies from 0007
 do $$
 begin
   if to_regclass('storage.objects') is not null then
@@ -69,7 +59,7 @@ begin
 end;
 $$;
 
--- 5. Restore prior create_siraj_group & claim_peer_e2ee_bundle signatures from 0008 & 0006
+-- 4. Restore prior create_siraj_group, join_group_by_invite & claim_peer_e2ee_bundle from 0008 & 0006
 create or replace function public.create_siraj_group(
     p_title text,
     p_description text default '',
@@ -111,6 +101,40 @@ begin
         'title', trim(p_title),
         'inviteCode', v_code,
         'isPublic', coalesce(p_is_public, false)
+    );
+end;
+$$;
+
+create or replace function public.join_group_by_invite(p_invite_code text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+    v_uid uuid := auth.uid();
+    v_clean text := upper(regexp_replace(coalesce(p_invite_code, ''), '[^A-Z0-9-]', '', 'g'));
+    v_meta record;
+begin
+    if v_uid is null then
+        raise exception 'Not authenticated';
+    end if;
+    select * into v_meta from public.group_metadata where invite_code = v_clean limit 1;
+    if not found then
+        return null;
+    end if;
+
+    insert into public.conversation_members (conversation_id, user_id, role)
+    values (v_meta.conversation_id, v_uid, 'member')
+    on conflict (conversation_id, user_id) do nothing;
+
+    return jsonb_build_object(
+        'conversationId', v_meta.conversation_id,
+        'title', v_meta.title,
+        'description', v_meta.description,
+        'inviteCode', v_meta.invite_code,
+        'isPublic', v_meta.is_public,
+        'pinnedAnnouncement', v_meta.pinned_announcement
     );
 end;
 $$;
@@ -187,11 +211,14 @@ $$;
 revoke all on function public.create_siraj_group(text, text, boolean, text) from anon, public;
 grant execute on function public.create_siraj_group(text, text, boolean, text) to authenticated;
 
+revoke all on function public.join_group_by_invite(text) from anon, public;
+grant execute on function public.join_group_by_invite(text) to authenticated;
+
 revoke all on function public.claim_peer_e2ee_bundle(text) from anon, public;
 grant execute on function public.claim_peer_e2ee_bundle(text) to authenticated;
 
--- 6. Drop UUID helper last (after policies referencing it are dropped)
+-- 5. Drop UUID helper last (after policies referencing it are dropped)
 drop function if exists public.is_valid_uuid(text);
 
 -- Note: conversation_members_role_check intentionally retains 'moderator' if any rows now use it,
--- avoiding destructive rollback failures.
+-- and public.e2ee_bundle_claim_rate_limits is intentionally kept (RLS-locked) to remain non-destructive.
