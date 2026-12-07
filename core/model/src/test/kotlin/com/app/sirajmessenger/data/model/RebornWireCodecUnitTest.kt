@@ -95,6 +95,54 @@ class RebornWireCodecUnitTest {
     }
 
     @Test
+    fun goldenWireFixturesFromSirajV6AndRebornV1ParseDeterministically() {
+        // Frozen golden wire strings (never generated inside this test) to catch wire drift
+        val goldenGift = "🎁 [هدية] عيد مبارك"
+        val goldenSpoiler = "🕶️ [مموّه] النص المخفي"
+        val goldenPoll = "📊 [استطلاع|meet1] أين نجتمع؟ || المقهى | المكتب"
+        val goldenLegacyVote = "🗳️ [تصويت|meet1|1] صوتت لـ: المكتب"
+        val goldenNamedVote = "🗳️ [تصويت|meet1|0|@mori] صوتت لـ: المقهى"
+        val goldenSticker = "🎨 [ملصق|core] ⚡ — سراج"
+        val goldenLocation = "📍 [موقع] وسط المدينة | 32.88720,13.19130"
+        val goldenContact = "👤 [بطاقة صديق] أحمد | @ahmad"
+        val goldenPlainSirajV6 = "مرحباً من سراج v6.1.0"
+
+        val gift = RebornWireCodec.parse(goldenGift) as ParsedRebornMessage.Effect
+        assertEquals(RebornMessageEffect.GIFT_WRAP, gift.effect)
+        assertEquals("عيد مبارك", gift.text)
+
+        val spoiler = RebornWireCodec.parse(goldenSpoiler) as ParsedRebornMessage.Effect
+        assertEquals(RebornMessageEffect.SPOILER, spoiler.effect)
+        assertEquals("النص المخفي", spoiler.text)
+
+        val poll = (RebornWireCodec.parse(goldenPoll) as ParsedRebornMessage.Poll).poll
+        assertEquals("meet1", poll.pollId)
+        assertEquals(listOf("المقهى", "المكتب"), poll.options)
+
+        val legacyVote = (RebornWireCodec.parse(goldenLegacyVote) as ParsedRebornMessage.PollVote).vote
+        assertEquals(1, legacyVote.optionIndex)
+        assertEquals("", legacyVote.voterHandle)
+
+        val namedVote = (RebornWireCodec.parse(goldenNamedVote) as ParsedRebornMessage.PollVote).vote
+        assertEquals(0, namedVote.optionIndex)
+        assertEquals("@mori", namedVote.voterHandle)
+
+        val sticker = RebornWireCodec.parse(goldenSticker) as ParsedRebornMessage.Sticker
+        assertEquals("core", sticker.packId)
+        assertEquals("⚡", sticker.glyph)
+
+        val loc = RebornWireCodec.parse(goldenLocation) as ParsedRebornMessage.LocationPin
+        assertEquals("وسط المدينة", loc.label)
+        assertEquals(32.8872, loc.lat, 0.0001)
+
+        val contact = RebornWireCodec.parse(goldenContact) as ParsedRebornMessage.ContactCard
+        assertEquals("@ahmad", contact.handle)
+
+        val plain = RebornWireCodec.parse(goldenPlainSirajV6) as ParsedRebornMessage.Plain
+        assertEquals(goldenPlainSirajV6, plain.text)
+    }
+
+    @Test
     fun chatThemeCatalogHasEightDistinctThemes() {
         assertEquals(8, RebornChatTheme.entries.size)
         assertEquals(8, RebornChatTheme.entries.map { it.id }.toSet().size)

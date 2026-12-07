@@ -75,11 +75,29 @@ class SirajCallsAiUnitTest {
     }
 
     @Test
-    fun aiAssistantIsDisabledByDefaultAndNeverStoresSecretKeysInBackupState() {
-        val state = SirajState()
-        assertFalse(state.aiConfig.enabled)
-        val exported = LocalBackupEngine.exportJson(state)
-        assertFalse(exported.contains("sk-"))
+    fun aiAssistantIsDisabledByDefaultAndConfigModelNeverCarriesSecretApiKeys() {
+        val defaultState = SirajState()
+        assertFalse(defaultState.aiConfig.enabled)
+
+        // M-02 fix: test with an actively configured AI provider rather than an empty default state
+        val configuredState = SirajState(
+            aiConfig = AiAssistantConfig(
+                enabled = true,
+                provider = AiProviderType.OPENAI_COMPATIBLE,
+                baseUrl = "https://api.example.invalid/v1",
+                modelName = "gpt-4o-mini",
+            ),
+        )
+        val secretKey = "sk-test-never-in-backup-987654"
+        val headers = SirajAiEngine.buildAuthHeaders(configuredState.aiConfig, secretKey)
+        assertEquals("Bearer $secretKey", headers["Authorization"])
+        assertFalse(SirajAiEngine.buildEndpointUrl(configuredState.aiConfig, secretKey).contains(secretKey))
+
+        // Confirm AiAssistantConfig schema has no apiKey field and backups never leak it
+        val fieldNames = AiAssistantConfig::class.java.declaredFields.map { it.name.lowercase() }
+        assertFalse(fieldNames.any { it.contains("apikey") || it.contains("secret") || it.contains("token") })
+        val exported = LocalBackupEngine.exportJson(configuredState)
+        assertFalse(exported.contains(secretKey))
         assertFalse(exported.contains("apiKey"))
     }
 
