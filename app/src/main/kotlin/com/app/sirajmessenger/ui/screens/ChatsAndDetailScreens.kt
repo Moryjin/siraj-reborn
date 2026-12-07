@@ -1500,7 +1500,12 @@ fun ChatDetailScreen(
                         SirajStatusBanner(message = "الطرف الآخر (${chat.handle}) لم ينشر حزمة مفاتيح E2EE بعد.")
                         Text("بصمة جهازك: ${vm.localIdentityShortFingerprint()}", fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall, color = palette.muted)
                     } else {
-                        SirajQrShareCard(title = "QR رقم الأمان", subtitle = info.peerHandle, payload = "siraj://safety?id=${info.peerHandle}&sn=${info.formatted60Digits}")
+                        SirajQrShareCard(
+                            value = "siraj://safety?id=${info.peerHandle}&sn=${info.formatted60Digits}",
+                            title = "QR رقم الأمان",
+                            subtitle = info.peerHandle,
+                            shareMessage = "رقم الأمان للتحقق (E2EE) مع ${info.peerHandle}: ${info.formatted60Digits}",
+                        )
                         Text(info.formatted60Digits, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.titleMedium, color = palette.text, textAlign = TextAlign.Center)
                         Button(
                             onClick = {

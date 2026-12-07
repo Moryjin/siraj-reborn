@@ -527,12 +527,14 @@ fun RebornMediaLinksAndInsightsSheet(
             Text("مركز الوسائط والإحصائيات — ${chat.name}", style = MaterialTheme.typography.titleLarge, color = palette.text)
 
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(
-                    0 to "إحصائيات 📊",
-                    1 to "الوسائط (${mediaMsgs.size})",
-                    2 to "الروابط (${urls.size})",
-                    3 to "المحفوظات (${savedMsgs.size})",
-                ).forEach { (idx, lbl) ->
+                items(
+                    listOf(
+                        0 to "إحصائيات 📊",
+                        1 to "الوسائط (${mediaMsgs.size})",
+                        2 to "الروابط (${urls.size})",
+                        3 to "المحفوظات (${savedMsgs.size})",
+                    ),
+                ) { (idx, lbl) ->
                     val active = tab == idx
                     Surface(
                         onClick = { tab = idx },
