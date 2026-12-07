@@ -47,15 +47,19 @@ import com.app.sirajmessenger.data.model.IceServerConfig
 import com.app.sirajmessenger.data.model.MediaAttachment
 import com.app.sirajmessenger.data.model.MediaAttachmentType
 import com.app.sirajmessenger.data.model.MessageDeliveryStatus
+import com.app.sirajmessenger.data.model.MessageReminder
 import com.app.sirajmessenger.data.model.PostAudience
 import com.app.sirajmessenger.data.model.PostComment
+import com.app.sirajmessenger.data.model.QuickReplyTemplate
 import com.app.sirajmessenger.data.model.RebornBubbleNote
 import com.app.sirajmessenger.data.model.RebornChatCustomization
 import com.app.sirajmessenger.data.model.RebornChatTheme
 import com.app.sirajmessenger.data.model.RebornMessageEffect
+import com.app.sirajmessenger.data.model.RebornSticker
 import com.app.sirajmessenger.data.model.RebornWireCodec
 import com.app.sirajmessenger.data.model.RegisteredDevice
 import com.app.sirajmessenger.data.model.ReplyReference
+import com.app.sirajmessenger.data.model.ScheduledMessage
 import com.app.sirajmessenger.data.model.SELF_NOTES_CHAT_ID
 import com.app.sirajmessenger.data.model.SafetyNumberInfo
 import com.app.sirajmessenger.data.model.SafetyReport
@@ -144,6 +148,21 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
     private val _bubbleNotes = MutableStateFlow(storage.loadBubbleNotes())
     val bubbleNotes: StateFlow<List<RebornBubbleNote>> = _bubbleNotes.asStateFlow()
 
+    // ---- Siraj Reborn v1.1 Power Features State ----
+    private val _scheduledMessages = MutableStateFlow(storage.loadScheduledMessages())
+    val scheduledMessages: StateFlow<List<ScheduledMessage>> = _scheduledMessages.asStateFlow()
+
+    private val _reminders = MutableStateFlow(storage.loadReminders())
+    val reminders: StateFlow<List<MessageReminder>> = _reminders.asStateFlow()
+
+    private val _quickReplies = MutableStateFlow(storage.loadQuickReplies())
+    val quickReplies: StateFlow<List<QuickReplyTemplate>> = _quickReplies.asStateFlow()
+
+    private val _consumedViewOnceIds = MutableStateFlow(storage.loadConsumedViewOnceIds())
+    val consumedViewOnceIds: StateFlow<Set<String>> = _consumedViewOnceIds.asStateFlow()
+
+    private val notifiedReminderIds = java.util.Collections.synchronizedSet(HashSet<String>())
+
     private val _aiMessages = MutableStateFlow<List<AiChatMessage>>(emptyList())
     val aiMessages: StateFlow<List<AiChatMessage>> = _aiMessages.asStateFlow()
 
@@ -165,6 +184,42 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
             if (_cloudSignedIn.value) {
                 startGlobalCloudAutoSync()
                 publishLocalE2eeBundle()
+            }
+            startPowerSchedulerLoop()
+        }
+    }
+
+    private fun startPowerSchedulerLoop() {
+        viewModelScope.launch {
+            while (true) {
+                kotlinx.coroutines.delay(10_000L)
+                val now = System.currentTimeMillis()
+                // 1. Dispatch due scheduled messages automatically
+                val dueMsgs = _scheduledMessages.value.filter { it.scheduledForMs <= now }
+                if (dueMsgs.isNotEmpty()) {
+                    val remaining = _scheduledMessages.value.filterNot { it.scheduledForMs <= now }
+                    _scheduledMessages.value = remaining
+                    storage.saveScheduledMessages(remaining)
+                    dueMsgs.forEach { item ->
+                        if (item.effect != RebornMessageEffect.NONE) {
+                            sendEffectMessage(item.chatId, item.text, item.effect)
+                        } else {
+                            sendMessage(item.chatId, item.text)
+                        }
+                    }
+                }
+                // 2. Fire local Android notifications for due message reminders
+                val dueReminders = _reminders.value.filter { !it.dismissed && it.remindAtMs <= now && it.id !in notifiedReminderIds }
+                dueReminders.forEach { rem ->
+                    notifiedReminderIds.add(rem.id)
+                    RebornBubbleHelper.postReminderNotification(
+                        context = getApplication(),
+                        reminderId = rem.id,
+                        chatId = rem.chatId,
+                        chatName = rem.chatName,
+                        previewText = rem.previewText,
+                    )
+                }
             }
         }
     }
@@ -984,6 +1039,132 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun cycleVoicePlaybackSpeed(): Float = mediaEngine.cyclePlaybackSpeed()
+
+    // ---- Siraj Reborn v1.1 Power Actions ----
+
+    fun toggleChatPinned(chatId: String) =
+        updateCustomization(chatId) { it.copy(pinnedChat = !it.pinnedChat) }
+
+    fun toggleChatArchived(chatId: String) =
+        updateCustomization(chatId) { it.copy(archivedChat = !it.archivedChat) }
+
+    fun scheduleMessage(
+        chatId: String,
+        text: String,
+        delayMinutes: Int,
+        effect: RebornMessageEffect = RebornMessageEffect.NONE,
+    ) {
+        val clean = text.trim()
+        if (clean.isEmpty()) return
+        val chatName = _state.value.chats.find { it.id == chatId }?.name ?: "محادثة"
+        val now = System.currentTimeMillis()
+        val item = ScheduledMessage(
+            id = "sched_$now",
+            chatId = chatId,
+            chatName = chatName,
+            text = clean,
+            effect = effect,
+            scheduledForMs = now + delayMinutes.coerceAtLeast(1) * 60_000L,
+            createdAtMs = now,
+        )
+        val next = (_scheduledMessages.value + item).sortedBy { it.scheduledForMs }
+        _scheduledMessages.value = next
+        storage.saveScheduledMessages(next)
+    }
+
+    fun sendScheduledNow(id: String) {
+        val target = _scheduledMessages.value.find { it.id == id } ?: return
+        cancelScheduledMessage(id)
+        if (target.effect != RebornMessageEffect.NONE) {
+            sendEffectMessage(target.chatId, target.text, target.effect)
+        } else {
+            sendMessage(target.chatId, target.text)
+        }
+    }
+
+    fun cancelScheduledMessage(id: String) {
+        val next = _scheduledMessages.value.filterNot { it.id == id }
+        _scheduledMessages.value = next
+        storage.saveScheduledMessages(next)
+    }
+
+    fun addMessageReminder(chatId: String, messageId: String, previewText: String, delayMinutes: Int) {
+        val chatName = _state.value.chats.find { it.id == chatId }?.name ?: "محادثة"
+        val now = System.currentTimeMillis()
+        val item = MessageReminder(
+            id = "rem_$now",
+            chatId = chatId,
+            chatName = chatName,
+            messageId = messageId,
+            previewText = RebornWireCodec.formatPreview(previewText).take(100),
+            remindAtMs = now + delayMinutes.coerceAtLeast(1) * 60_000L,
+        )
+        val next = (_reminders.value + item).sortedBy { it.remindAtMs }
+        _reminders.value = next
+        storage.saveReminders(next)
+    }
+
+    fun dismissReminder(id: String) {
+        val next = _reminders.value.filterNot { it.id == id }
+        _reminders.value = next
+        storage.saveReminders(next)
+    }
+
+    fun addQuickReplyTemplate(shortcut: String, text: String) {
+        val cleanText = text.trim()
+        if (cleanText.isEmpty()) return
+        val rawShort = shortcut.trim().ifBlank { "/رد" }
+        val cleanShort = if (rawShort.startsWith("/")) rawShort else "/$rawShort"
+        val item = QuickReplyTemplate(
+            id = "qr_${System.currentTimeMillis()}",
+            shortcut = cleanShort.take(20),
+            text = cleanText.take(220),
+        )
+        val next = _quickReplies.value + item
+        _quickReplies.value = next
+        storage.saveQuickReplies(next)
+    }
+
+    fun deleteQuickReplyTemplate(id: String) {
+        val next = _quickReplies.value.filterNot { it.id == id }
+        _quickReplies.value = next
+        storage.saveQuickReplies(next)
+    }
+
+    fun sendViewOnceMessage(chatId: String, secretText: String) {
+        if (secretText.isBlank()) return
+        sendMessage(chatId, RebornWireCodec.encodeViewOnce(secretText))
+    }
+
+    fun markViewOnceConsumed(messageId: String) {
+        val next = _consumedViewOnceIds.value + messageId
+        _consumedViewOnceIds.value = next
+        storage.saveConsumedViewOnceIds(next)
+    }
+
+    fun sendSticker(chatId: String, sticker: RebornSticker) {
+        sendMessage(chatId, RebornWireCodec.encodeSticker(sticker.packId, sticker.glyph, sticker.title))
+    }
+
+    fun sendLocationPin(chatId: String, label: String, lat: Double, lng: Double) {
+        sendMessage(chatId, RebornWireCodec.encodeLocation(label, lat, lng))
+    }
+
+    fun sendContactCard(chatId: String, displayName: String, handle: String) {
+        sendMessage(chatId, RebornWireCodec.encodeContactCard(displayName, handle))
+    }
+
+    fun computeLocalCacheSizeBytes(): Long {
+        val ctx = getApplication<Application>()
+        return ctx.cacheDir.walkBottomUp().filter { it.isFile }.sumOf { it.length() }
+    }
+
+    fun clearLocalCache(): Long {
+        val ctx = getApplication<Application>()
+        val freed = computeLocalCacheSizeBytes()
+        runCatching { ctx.cacheDir.listFiles()?.forEach { it.deleteRecursively() } }
+        return freed
+    }
 
     private fun mergeIncomingMessages(chatId: String, incoming: List<ChatMessage>) {
         val decoded = incoming.map { decryptIncomingIfE2ee(chatId, it) }

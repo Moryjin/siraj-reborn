@@ -8,7 +8,7 @@
 
 <p>
   <a href="https://moryjin.github.io/siraj-reborn/"><img src="https://img.shields.io/badge/Live_Playground-GitHub_Pages-0084FF?style=for-the-badge&logo=githubpages&logoColor=white" alt="Live Playground" /></a>
-  <a href="https://github.com/Moryjin/siraj-reborn/releases/latest"><img src="https://img.shields.io/badge/Release-v1.0.0-EC4899?style=for-the-badge&logo=android&logoColor=white" alt="Release v1.0.0" /></a>
+  <a href="https://github.com/Moryjin/siraj-reborn/releases/latest"><img src="https://img.shields.io/badge/Release-v1.1.0-EC4899?style=for-the-badge&logo=android&logoColor=white" alt="Release v1.1.0" /></a>
   <a href="https://github.com/Moryjin/siraj-reborn/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Moryjin/siraj-reborn/ci.yml?branch=main&style=for-the-badge&label=Kotlin%20CI&color=22C55E" alt="CI Status" /></a>
   <img src="https://img.shields.io/badge/Kotlin-2.1.20-7C3AED?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin" />
   <img src="https://img.shields.io/badge/Siraj_Sync-100%25_Compatible-22C55E?style=for-the-badge" alt="Siraj Compatible" />
@@ -50,6 +50,8 @@
 | **وضع التلاشي (`Vanish Mode`) + الـ `100` رسالة ساخرة** | حوّل أي محادثة لوضع أسود داكن تختفي رسائله تلقائياً عند الخروج، مدمجاً مباشرةً مع **درع الـ `100` رسالة ساخرة عند محاولات السكرين شوت (`>3`)**! | حماية كاملة للخصوصية مع `FLAG_SECURE`. |
 | **مؤشر القراءة الدائري المصغّر (`Seen Peer Avatar`) + سرعة الصوت `1x/1.5x/2x`** | صورة مصغّرة دائرية للطرف الآخر أسفل آخر رسالة مقروءة (علامة مسنجر الأيقونية) + تسريع المذكرات الصوتية بضغطة واحدة. | متوافق تماماً مع صوتيات `M4A (AAC)` وإيصالات القراءة. |
 | **فقاعات الدردشة العائمة (`Android Bubbles API`)** | افتح أي محادثة كفقاعة عائمة فوق التطبيقات الأخرى عبر `NotificationCompat.BubbleMetadata` و`ShortcutManagerCompat`. | مدعوم أصلياً على `Android 11+` مع إشعار بديل للنسخ الأقدم. |
+| **هيكل فيسبوك مسنجر `1:1` (`v1.1.0`)** | قائمة جانبية منزلقة (`☰ Drawer`)، صفوف دردشة مسطحة بدون حدود، `4` تبويبات مسنجر حقيقية (`الدردشات`, `القصص` بشبكة بطاقات بصرية من عمودين، `المكالمات` المخصّصة، `الأشخاص النشطون`)، فقاعات متدرجة متصلة + صورة `28dp` للطرف الآخر على آخر رسالة في المجموعة + شريط كتابة أحادي السطر + شاشة معلومات `ⓘ`. | يحافظ على توافق 100% مع حسابات وسحابة `Siraj v6`. |
+| **10 ميزات إنتاجية فعالة (`v1.1.0`)** | **الرسائل المجدولة التلقائية ⏰**، **تذكيرات الرسائل بإشعارات أندرويد**، **الرسائل السرية لمرة واحدة (`View-Once 1️⃣`)**، **24 ملصقاً في 3 حزم + قوالب ردود سريعة (`/`)**، **مشاركة الموقع الجغرافي وبطاقات الأصدقاء**، **مركز الوسائط والروابط والمحفوظات**، **إحصائيات المحادثة الذكية وتنظيف الكاش**، **ملخّص المحادثة المحلي الفوري بدون إنترنت**، و**تثبيت وأرشفة المحادثات ومجلداتها**. | كل الميزات متوافقة عكسياً عبر `RebornWireCodec`. |
 
 </div>
 

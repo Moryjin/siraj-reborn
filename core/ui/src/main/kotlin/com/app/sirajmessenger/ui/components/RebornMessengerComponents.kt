@@ -67,6 +67,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.material.icons.rounded.EmojiEmotions
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.pointer.pointerInput
+import com.app.sirajmessenger.data.model.ChatMessage
 import com.app.sirajmessenger.data.model.ChatThread
 import com.app.sirajmessenger.data.model.RebornBubbleNote
 import com.app.sirajmessenger.data.model.RebornChatTheme
@@ -522,8 +530,168 @@ fun RebornPollCard(
 }
 
 /**
- * Messenger-grade Chat Composer with Per-Chat Gradient Send, Quick Reaction Emoji (Tap & Long-Press Burst),
- * Effect selector strip (Gift Wrap / Spoiler / Fire / Hearts / Confetti), and Vanish Mode styling.
+ * Authentic 1:1 Facebook Messenger Message Row:
+ * - Outgoing bubbles ALWAYS painted in the conversation's live gradient (`chatTheme.gradientBrush()`)
+ * - Tight stacked grouping corners (20dp outer, 4dp inner-stacked)
+ * - Peer's 28dp circular avatar shown ONLY beside the last incoming message of a group
+ * - Floating pill reaction badge overlapped cleanly on the bottom corner
+ * - Double-tap to instantly react, long-press for actions, swipe horizontally to reply
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun MessengerBubbleRow(
+    message: ChatMessage,
+    chatTheme: RebornChatTheme,
+    peerName: String,
+    peerAvatarColorHex: Long,
+    vanishMode: Boolean,
+    groupedWithPrev: Boolean,
+    groupedWithNext: Boolean,
+    onDoubleTapReact: () -> Unit,
+    onLongPress: () -> Unit,
+    onSwipeReply: () -> Unit,
+    onReactionTap: (String) -> Unit,
+) {
+    val palette = LocalSirajPalette.current
+    val fromMe = message.fromMe
+    val topPad = if (groupedWithPrev) 2.dp else 7.dp
+    val bottomPad = if (message.reactions.isNotEmpty()) 12.dp else if (groupedWithNext) 2.dp else 6.dp
+
+    val bubbleShape = if (fromMe) {
+        RoundedCornerShape(
+            topStart = 20.dp,
+            bottomStart = 20.dp,
+            topEnd = if (groupedWithPrev) 5.dp else 20.dp,
+            bottomEnd = if (groupedWithNext) 5.dp else 20.dp,
+        )
+    } else {
+        RoundedCornerShape(
+            topEnd = 20.dp,
+            bottomEnd = 20.dp,
+            topStart = if (groupedWithPrev) 5.dp else 20.dp,
+            bottomStart = if (groupedWithNext) 5.dp else 20.dp,
+        )
+    }
+
+    var dragAccum by remember(message.id) { mutableStateOf(0f) }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = topPad, bottom = bottomPad)
+            .pointerInput(message.id) {
+                detectHorizontalDragGestures(
+                    onHorizontalDrag = { _, dragAmount -> dragAccum += dragAmount },
+                    onDragEnd = {
+                        if (kotlin.math.abs(dragAccum) > 72f) onSwipeReply()
+                        dragAccum = 0f
+                    },
+                    onDragCancel = { dragAccum = 0f },
+                )
+            },
+        horizontalArrangement = if (fromMe) Arrangement.End else Arrangement.Start,
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        // Signature Messenger 28dp peer avatar ONLY on last incoming message of a consecutive group!
+        if (!fromMe) {
+            if (!groupedWithNext) {
+                AvatarBadge(name = peerName, colorHex = peerAvatarColorHex, size = 28.dp)
+            } else {
+                Spacer(Modifier.width(28.dp))
+            }
+            Spacer(Modifier.width(7.dp))
+        }
+
+        Box(modifier = Modifier.widthIn(max = 282.dp)) {
+            Column(
+                horizontalAlignment = if (fromMe) Alignment.End else Alignment.Start,
+            ) {
+                // Reply quoted pill floating cleanly above bubble (authentic Messenger style)
+                val rep = message.replyTo
+                if (rep != null) {
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = if (vanishMode) Color(0xFF1A1230) else palette.elevated,
+                        modifier = Modifier.padding(bottom = 3.dp),
+                    ) {
+                        Text(
+                            text = "↩ ${rep.text}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = palette.muted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        )
+                    }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .clip(bubbleShape)
+                        .background(
+                            when {
+                                fromMe && vanishMode -> SolidColor(Color(0xFF5B21B6))
+                                fromMe -> chatTheme.gradientBrush()
+                                vanishMode -> SolidColor(Color(0xFF1B1330))
+                                else -> SolidColor(palette.theirBubble)
+                            },
+                        )
+                        .combinedClickable(
+                            onClick = {},
+                            onDoubleClick = onDoubleTapReact,
+                            onLongClick = onLongPress,
+                        )
+                        .padding(horizontal = 14.dp, vertical = 9.dp),
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = message.text,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = if (fromMe || vanishMode) Color.White else palette.text,
+                        )
+                        if (message.editedAtMs != null) {
+                            Text(
+                                text = "معدّلة",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (fromMe) Color.White.copy(alpha = 0.72f) else palette.muted,
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Floating Messenger Reaction Pill overlapped on bottom corner
+            if (message.reactions.isNotEmpty()) {
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = palette.surface,
+                    border = BorderStroke(1.5.dp, palette.background),
+                    shadowElevation = 2.dp,
+                    modifier = Modifier
+                        .align(if (fromMe) Alignment.BottomStart else Alignment.BottomEnd)
+                        .offset(y = 10.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        message.reactions.distinct().take(4).forEach { emoji ->
+                            Text(
+                                text = emoji,
+                                fontSize = 12.sp,
+                                modifier = Modifier.clickable { onReactionTap(emoji) },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Authentic 1:1 Single-Row Facebook Messenger Bottom Composer:
+ * [+] (Schedule/ViewOnce/Location/Contact/Poll) · [Image] · [Mic] · [Pill "رسالة..." + Stickers/Templates inside] · [Quick Reaction 👍 OR Gradient Send]
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -539,7 +707,10 @@ fun RebornMessengerComposer(
     onClearReply: () -> Unit,
     editingPreview: String?,
     onCancelEdit: () -> Unit,
-    onOpenTools: () -> Unit,
+    onOpenPlusMenu: () -> Unit,
+    onPickImage: () -> Unit,
+    onStartVoice: () -> Unit,
+    onOpenStickersAndReplies: () -> Unit,
     onOpenPollSheet: () -> Unit,
     onSend: () -> Unit,
     onQuickReactionTap: () -> Unit,
@@ -557,7 +728,7 @@ fun RebornMessengerComposer(
             .fillMaxWidth()
             .background(containerBg)
             .navigationBarsPadding()
-            .padding(horizontal = 10.dp, vertical = 8.dp),
+            .padding(horizontal = 8.dp, vertical = 6.dp),
     ) {
         val bannerText = editingPreview ?: replyPreview
         val isEditing = editingPreview != null
@@ -573,10 +744,10 @@ fun RebornMessengerComposer(
                     border = BorderStroke(1.dp, accent.copy(alpha = 0.4f)),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 8.dp),
+                        .padding(bottom = 6.dp),
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
@@ -602,7 +773,7 @@ fun RebornMessengerComposer(
                         }
                         IconButton(
                             onClick = { if (isEditing) onCancelEdit() else onClearReply() },
-                            modifier = Modifier.size(30.dp),
+                            modifier = Modifier.size(28.dp),
                         ) {
                             Icon(Icons.Rounded.Close, contentDescription = null, tint = palette.muted, modifier = Modifier.size(16.dp))
                         }
@@ -621,7 +792,7 @@ fun RebornMessengerComposer(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 8.dp),
+                    .padding(bottom = 6.dp),
             ) {
                 items(RebornMessageEffect.entries) { eff ->
                     val active = selectedEffect == eff
@@ -638,7 +809,22 @@ fun RebornMessengerComposer(
                             text = if (eff.tag.isNotBlank()) "${eff.tag.substringBefore(" ")} ${eff.labelAr}" else eff.labelAr,
                             style = MaterialTheme.typography.labelSmall,
                             color = if (active) accent else palette.muted,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        )
+                    }
+                }
+                item {
+                    Surface(
+                        onClick = onOpenPollSheet,
+                        shape = RoundedCornerShape(999.dp),
+                        color = palette.elevated,
+                        border = BorderStroke(1.dp, accent.copy(alpha = 0.5f)),
+                    ) {
+                        Text(
+                            text = "📊 استطلاع",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = accent,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                         )
                     }
                 }
@@ -646,81 +832,98 @@ fun RebornMessengerComposer(
         }
 
         Row(
-            verticalAlignment = Alignment.Bottom,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
-            // Plus / Poll / Tools button
+            // 1. Messenger Circle Plus (+) for Schedule / ViewOnce / Location / Contact / Polls
             IconButton(
-                onClick = onOpenTools,
-                modifier = Modifier
-                    .size(42.dp)
-                    .clip(CircleShape)
-                    .background(accent.copy(alpha = 0.14f)),
+                onClick = onOpenPlusMenu,
+                modifier = Modifier.size(36.dp),
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.Add,
-                    contentDescription = "أدوات المحادثة",
-                    tint = accent,
-                    modifier = Modifier.size(22.dp),
-                )
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .background(accent),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Add,
+                        contentDescription = "المزيد",
+                        tint = Color.White,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
             }
 
-            // Poll quick button
-            IconButton(
-                onClick = onOpenPollSheet,
-                modifier = Modifier.size(38.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Poll,
-                    contentDescription = "استطلاع رأي",
-                    tint = accent,
-                    modifier = Modifier.size(20.dp),
-                )
+            if (!canSend) {
+                // 2. Gallery Image picker (hides smoothly while typing just like real Messenger!)
+                IconButton(onClick = onPickImage, modifier = Modifier.size(36.dp)) {
+                    Icon(Icons.Rounded.Image, contentDescription = "صورة", tint = accent, modifier = Modifier.size(22.dp))
+                }
+                // 3. Voice Memo Mic
+                IconButton(onClick = onStartVoice, modifier = Modifier.size(36.dp)) {
+                    Icon(Icons.Rounded.Mic, contentDescription = "صوتية", tint = accent, modifier = Modifier.size(22.dp))
+                }
+            } else {
+                // While typing: show Sparkle Effects button right next to input (just like Messenger!)
+                IconButton(onClick = { showEffectsTray = !showEffectsTray }, modifier = Modifier.size(36.dp)) {
+                    Icon(
+                        imageVector = Icons.Rounded.AutoAwesome,
+                        contentDescription = "تأثيرات الرسالة",
+                        tint = if (selectedEffect != RebornMessageEffect.NONE || showEffectsTray) Color(0xFFF59E0B) else accent,
+                        modifier = Modifier.size(21.dp),
+                    )
+                }
             }
 
-            // Effects Sparkle button
-            IconButton(
-                onClick = { showEffectsTray = !showEffectsTray },
-                modifier = Modifier.size(38.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.AutoAwesome,
-                    contentDescription = "تأثيرات الرسالة",
-                    tint = if (selectedEffect != RebornMessageEffect.NONE || showEffectsTray) Color(0xFFF59E0B) else accent,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-
+            // 4. Messenger Soft Pill Text Input with inside-pill Stickers & Quick Replies button
             OutlinedTextField(
                 value = text,
                 onValueChange = onTextChange,
                 placeholder = {
                     Text(
-                        text = if (vanishMode) "رسالة متلاشية 👻..." else strings.composerHint,
+                        text = if (vanishMode) "رسالة متلاشية..." else strings.composerHint,
                         color = palette.muted,
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 },
+                trailingIcon = {
+                    IconButton(onClick = onOpenStickersAndReplies, modifier = Modifier.size(32.dp)) {
+                        Icon(
+                            imageVector = Icons.Rounded.EmojiEmotions,
+                            contentDescription = "ملصقات وردود سريعة",
+                            tint = accent,
+                            modifier = Modifier.size(21.dp),
+                        )
+                    }
+                },
                 maxLines = 4,
                 shape = RoundedCornerShape(24.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = accent,
-                    unfocusedBorderColor = if (vanishMode) Color(0xFF3B2264) else palette.border,
-                    focusedContainerColor = if (vanishMode) Color(0xFF140F24) else palette.background,
-                    unfocusedContainerColor = if (vanishMode) Color(0xFF140F24) else palette.background,
-                    focusedTextColor = palette.text,
-                    unfocusedTextColor = palette.text,
+                    focusedBorderColor = Color.Transparent,
+                    unfocusedBorderColor = Color.Transparent,
+                    focusedContainerColor = if (vanishMode) Color(0xFF18112B) else palette.elevated,
+                    unfocusedContainerColor = if (vanishMode) Color(0xFF18112B) else palette.elevated,
+                    focusedTextColor = if (vanishMode) Color.White else palette.text,
+                    unfocusedTextColor = if (vanishMode) Color.White else palette.text,
                 ),
                 modifier = Modifier.weight(1f),
             )
 
+            Spacer(Modifier.width(4.dp))
+
+            // 5. Gradient Send OR Signature Quick Reaction Emoji (Tap = Send, Long-Press = Giant Burst!)
             if (canSend || isEditing) {
                 Box(
                     modifier = Modifier
-                        .size(46.dp)
+                        .size(40.dp)
                         .clip(CircleShape)
-                        .background(if (vanishMode) Brush.linearGradient(listOf(Color(0xFF7C3AED), Color(0xFFEC4899))) else chatTheme.gradientBrush())
+                        .background(
+                            if (vanishMode) Brush.linearGradient(listOf(Color(0xFF7C3AED), Color(0xFFEC4899)))
+                            else chatTheme.gradientBrush(),
+                        )
                         .clickable { onSend() },
                     contentAlignment = Alignment.Center,
                 ) {
@@ -728,26 +931,21 @@ fun RebornMessengerComposer(
                         imageVector = if (isEditing) Icons.Rounded.Check else Icons.AutoMirrored.Rounded.Send,
                         contentDescription = "إرسال",
                         tint = Color.White,
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(19.dp),
                     )
                 }
             } else {
-                // Signature Messenger Quick Reaction Emoji Button (Tap = emoji, Long-Press = Giant Burst!)
                 Box(
                     modifier = Modifier
-                        .size(46.dp)
+                        .size(40.dp)
                         .clip(CircleShape)
-                        .background(accent.copy(alpha = 0.14f))
                         .combinedClickable(
                             onClick = onQuickReactionTap,
                             onLongClick = onQuickReactionLongPress,
                         ),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(
-                        text = quickReactionEmoji,
-                        fontSize = 22.sp,
-                    )
+                    Text(text = quickReactionEmoji, fontSize = 24.sp)
                 }
             }
         }

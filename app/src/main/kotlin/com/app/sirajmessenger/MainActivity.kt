@@ -20,14 +20,19 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -59,6 +64,10 @@ import com.app.sirajmessenger.ui.screens.DataBackupScreen
 import com.app.sirajmessenger.ui.screens.GlobalSearchScreen
 import com.app.sirajmessenger.ui.screens.IncomingCallOverlay
 import com.app.sirajmessenger.ui.screens.LanRoomScreen
+import com.app.sirajmessenger.ui.screens.MessengerCallsScreen
+import com.app.sirajmessenger.ui.screens.MessengerPeopleScreen
+import com.app.sirajmessenger.ui.screens.MessengerSideDrawerContent
+import com.app.sirajmessenger.ui.screens.MessengerStoriesGridScreen
 import com.app.sirajmessenger.ui.screens.PrivacyScreen
 import com.app.sirajmessenger.ui.screens.ProfileScreen
 import com.app.sirajmessenger.ui.screens.ScreenshotRoastDialog
@@ -210,7 +219,7 @@ private fun SirajAppRoot(vm: SirajViewModel) {
                     roomCode = invite.code,
                     guestName = state.profile.name.ifBlank { "ضيف سراج" },
                 )
-                navController.navigate(SirajBottomTab.LAN.route)
+                navController.navigate("lan")
             }
             is ParsedSirajInvite.GroupInvite -> {
                 vm.consumeDeepLink()
@@ -228,13 +237,35 @@ private fun SirajAppRoot(vm: SirajViewModel) {
     val currentRoute = backStack?.destination?.route
     val tabRoutes = setOf(
         SirajBottomTab.CHATS.route,
-        SirajBottomTab.LAN.route,
         SirajBottomTab.COMMUNITY.route,
-        SirajBottomTab.SETTINGS.route,
+        SirajBottomTab.CALLS.route,
+        SirajBottomTab.PEOPLE.route,
     )
     val showBottomBar = currentRoute in tabRoutes
     val unreadTotal = state.chats.filter { !it.hidden && !it.muted }.sumOf { it.unreadCount }
+    val drawerState = rememberDrawerState(DrawerValue.Closed)
+    val drawerScope = rememberCoroutineScope()
+    var chatsInitialFilter by remember { mutableStateOf("all") }
 
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        gesturesEnabled = showBottomBar,
+        drawerContent = {
+            MessengerSideDrawerContent(
+                vm = vm,
+                currentRoute = currentRoute,
+                onCloseDrawer = { drawerScope.launch { drawerState.close() } },
+                onNavigateRoute = { route ->
+                    if (route != currentRoute) {
+                        navController.navigate(route) {
+                            launchSingleTop = true
+                        }
+                    }
+                },
+                onOpenArchivedFilter = { chatsInitialFilter = "archived" },
+            )
+        },
+    ) {
     Scaffold(
         containerColor = palette.background,
         bottomBar = {
@@ -243,6 +274,7 @@ private fun SirajAppRoot(vm: SirajViewModel) {
                     currentRoute = currentRoute,
                     unreadChatsCount = unreadTotal,
                     onSelect = { tab ->
+                        if (tab == SirajBottomTab.CHATS) chatsInitialFilter = "all"
                         if (currentRoute != tab.route) {
                             navController.navigate(tab.route) {
                                 popUpTo(SirajBottomTab.CHATS.route) { saveState = true }
@@ -304,9 +336,11 @@ private fun SirajAppRoot(vm: SirajViewModel) {
             composable(SirajBottomTab.CHATS.route) {
                 ChatsScreen(
                     vm = vm,
+                    initialFilter = chatsInitialFilter,
+                    onOpenDrawer = { drawerScope.launch { drawerState.open() } },
                     onOpenChat = { id -> navController.navigate("chat/$id") },
                     onOpenAddFriend = { navController.navigate("add-friend") },
-                    onOpenLan = { navController.navigate(SirajBottomTab.LAN.route) },
+                    onOpenLan = { navController.navigate("lan") },
                     onOpenVault = { navController.navigate("vault") },
                     onOpenProfile = { navController.navigate("profile") },
                     onOpenAccount = { navController.navigate("account") },
@@ -363,22 +397,42 @@ private fun SirajAppRoot(vm: SirajViewModel) {
                         }
                     },
                     onOpenLan = {
-                        navController.navigate(SirajBottomTab.LAN.route) {
+                        navController.navigate("lan") {
                             popUpTo("add-friend") { inclusive = true }
                         }
                     },
                 )
             }
 
-            composable(SirajBottomTab.LAN.route) {
+            composable("lan") {
                 LanRoomScreen(vm = vm)
             }
 
             composable(SirajBottomTab.COMMUNITY.route) {
-                CommunityScreen(vm = vm)
+                MessengerStoriesGridScreen(
+                    vm = vm,
+                    onOpenDrawer = { drawerScope.launch { drawerState.open() } },
+                )
             }
 
-            composable(SirajBottomTab.SETTINGS.route) {
+            composable(SirajBottomTab.CALLS.route) {
+                MessengerCallsScreen(
+                    vm = vm,
+                    onOpenDrawer = { drawerScope.launch { drawerState.open() } },
+                    onOpenActiveCall = { navController.navigate("call") },
+                )
+            }
+
+            composable(SirajBottomTab.PEOPLE.route) {
+                MessengerPeopleScreen(
+                    vm = vm,
+                    onOpenDrawer = { drawerScope.launch { drawerState.open() } },
+                    onOpenChat = { id -> navController.navigate("chat/$id") },
+                    onOpenAddFriend = { navController.navigate("add-friend") },
+                )
+            }
+
+            composable("settings") {
                 SettingsScreen(
                     vm = vm,
                     onOpenProfile = { navController.navigate("profile") },
@@ -386,7 +440,7 @@ private fun SirajAppRoot(vm: SirajViewModel) {
                     onOpenDataBackup = { navController.navigate("data-backup") },
                     onOpenPrivacy = { navController.navigate("privacy") },
                     onOpenVault = { navController.navigate("vault") },
-                    onOpenLan = { navController.navigate(SirajBottomTab.LAN.route) },
+                    onOpenLan = { navController.navigate("lan") },
                     onOpenAiAssistant = { navController.navigate("ai-assistant") },
                 )
             }
@@ -426,6 +480,7 @@ private fun SirajAppRoot(vm: SirajViewModel) {
                 }
             }
         }
+    }
     }
 
     // Global Incoming Call Ringing Overlay (appears on any screen when a peer calls)

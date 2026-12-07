@@ -8,7 +8,7 @@
 
 <p>
   <a href="https://moryjin.github.io/siraj-reborn/"><img src="https://img.shields.io/badge/Live_Playground-GitHub_Pages-0084FF?style=for-the-badge&logo=githubpages&logoColor=white" alt="Live Playground" /></a>
-  <a href="https://github.com/Moryjin/siraj-reborn/releases/latest"><img src="https://img.shields.io/badge/Release-v1.0.0-EC4899?style=for-the-badge&logo=android&logoColor=white" alt="Release v1.0.0" /></a>
+  <a href="https://github.com/Moryjin/siraj-reborn/releases/latest"><img src="https://img.shields.io/badge/Release-v1.1.0-EC4899?style=for-the-badge&logo=android&logoColor=white" alt="Release v1.1.0" /></a>
   <a href="https://github.com/Moryjin/siraj-reborn/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Moryjin/siraj-reborn/ci.yml?branch=main&style=for-the-badge&label=Kotlin%20CI&color=22C55E" alt="CI Status" /></a>
   <img src="https://img.shields.io/badge/Kotlin-2.1.20-7C3AED?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin" />
   <img src="https://img.shields.io/badge/Siraj_Sync-100%25_Compatible-22C55E?style=for-the-badge" alt="Siraj Sync" />
@@ -41,6 +41,8 @@
 - **Interactive In-Chat Polls** with live deduplicated vote counts and animated percentage bars.
 - **Vanish Mode** (pitch-black auto-purging chat on exit) paired directly with the **100 Sarcastic Anti-Screenshot Roasts Engine** (`FLAG_SECURE` + attempt `>3` randomized roasts).
 - **Seen Peer Avatar Dot** beneath the latest read outgoing message, **`1x / 1.5x / 2x` Voice Playback Speed**, and **Android Floating Chat Bubbles API** (`NotificationCompat.BubbleMetadata`).
+- **True 1:1 Facebook Messenger Layout (`v1.1.0`)**: Slide-in Navigation Drawer (`☰`), borderless edge-to-edge chat rows, dedicated 4-tab Messenger bar (`Chats`, `2-Column Visual Stories Grid`, `Dedicated Calls Tab`, `Active People`), grouped live-gradient outgoing bubbles with 28dp peer group-tail avatars, authentic single-row composer, and `ⓘ` Messenger Chat Info Hub.
+- **10 Everyday Power Features (`v1.1.0`)**: Auto-dispatched **Scheduled Messages**, **Message Reminders** with local notifications, **View-Once Secret Messages (`1️⃣`)**, **24 Stickers + Custom Quick Replies (`/`)**, **Interactive Location Pins & Contact Cards**, **Shared Media/Links/Saved Hub**, **Chat Insights & 1-Tap Cache Cleaner**, **100% Offline Chat Catch-Up Summary**, plus **Pin/Archive Chat Folders**.
 
 <p align="center"><img src="docs/images/divider-pulse.svg" alt="" width="100%" /></p>
 

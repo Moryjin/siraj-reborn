@@ -38,6 +38,8 @@ data class RebornChatCustomization(
     val nickname: String = "",
     val quickReactionEmoji: String = "👍",
     val vanishModeEnabled: Boolean = false,
+    val pinnedChat: Boolean = false,
+    val archivedChat: Boolean = false,
 )
 
 @Serializable
@@ -79,6 +81,10 @@ sealed class ParsedRebornMessage {
     data class GiantReaction(val emoji: String) : ParsedRebornMessage()
     data class Poll(val poll: RebornPollData) : ParsedRebornMessage()
     data class PollVote(val vote: RebornPollVote) : ParsedRebornMessage()
+    data class ViewOnce(val secretText: String) : ParsedRebornMessage()
+    data class Sticker(val packId: String, val glyph: String, val title: String) : ParsedRebornMessage()
+    data class LocationPin(val label: String, val lat: Double, val lng: Double) : ParsedRebornMessage()
+    data class ContactCard(val displayName: String, val handle: String) : ParsedRebornMessage()
 }
 
 /**
@@ -89,8 +95,30 @@ sealed class ParsedRebornMessage {
 object RebornWireCodec {
     private const val VANISH_PREFIX = "👻 [متلاشية] "
     private const val GIANT_PREFIX = "⚡ [تفاعل] "
+    private const val VIEW_ONCE_PREFIX = "1️⃣ [مرة واحدة] "
     private val POLL_REGEX = Regex("""^📊 \[استطلاع\|([A-Za-z0-9_-]{3,40})\]\s+(.+?)\s+\|\|\s+(.+)$""")
     private val VOTE_REGEX = Regex("""^🗳️ \[تصويت\|([A-Za-z0-9_-]{3,40})\|(\d+)\]\s*(.*)$""")
+    private val STICKER_REGEX = Regex("""^🎨 \[ملصق\|([A-Za-z0-9_-]{2,24})\]\s+(.+?)\s+—\s+(.+)$""")
+    private val LOCATION_REGEX = Regex("""^📍 \[موقع\]\s+(.+?)\s+\|\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$""")
+    private val CONTACT_REGEX = Regex("""^👤 \[بطاقة صديق\]\s+(.+?)\s+\|\s+(@?[A-Za-z0-9_.-]{2,40})$""")
+
+    fun encodeViewOnce(secretText: String): String = "$VIEW_ONCE_PREFIX${secretText.trim()}"
+
+    fun encodeSticker(packId: String, glyph: String, title: String): String =
+        "🎨 [ملصق|${packId.trim()}] ${glyph.trim()} — ${title.trim()}"
+
+    fun encodeLocation(label: String, lat: Double, lng: Double): String {
+        val cleanLabel = label.trim().replace("|", " ").ifBlank { "موقع مشترك" }
+        val latStr = String.format(java.util.Locale.US, "%.5f", lat)
+        val lngStr = String.format(java.util.Locale.US, "%.5f", lng)
+        return "📍 [موقع] $cleanLabel | $latStr,$lngStr"
+    }
+
+    fun encodeContactCard(displayName: String, handle: String): String {
+        val cleanName = displayName.trim().replace("|", " ").ifBlank { "صديق سراج" }
+        val cleanHandle = normalizeSirajHandle(handle)
+        return "👤 [بطاقة صديق] $cleanName | $cleanHandle"
+    }
 
     fun encodeEffect(text: String, effect: RebornMessageEffect, vanish: Boolean = false): String {
         val clean = text.trim()
@@ -145,6 +173,37 @@ object RebornWireCodec {
                     ),
                 )
             }
+        }
+
+        if (trimmed.startsWith(VIEW_ONCE_PREFIX)) {
+            return ParsedRebornMessage.ViewOnce(trimmed.removePrefix(VIEW_ONCE_PREFIX).trim())
+        }
+
+        STICKER_REGEX.matchEntire(trimmed)?.let { m ->
+            return ParsedRebornMessage.Sticker(
+                packId = m.groupValues[1],
+                glyph = m.groupValues[2].trim(),
+                title = m.groupValues[3].trim(),
+            )
+        }
+
+        LOCATION_REGEX.matchEntire(trimmed)?.let { m ->
+            val lat = m.groupValues[2].toDoubleOrNull()
+            val lng = m.groupValues[3].toDoubleOrNull()
+            if (lat != null && lng != null) {
+                return ParsedRebornMessage.LocationPin(
+                    label = m.groupValues[1].trim(),
+                    lat = lat,
+                    lng = lng,
+                )
+            }
+        }
+
+        CONTACT_REGEX.matchEntire(trimmed)?.let { m ->
+            return ParsedRebornMessage.ContactCard(
+                displayName = m.groupValues[1].trim(),
+                handle = normalizeSirajHandle(m.groupValues[2]),
+            )
         }
 
         if (trimmed.startsWith(GIANT_PREFIX)) {
@@ -208,6 +267,10 @@ object RebornWireCodec {
             is ParsedRebornMessage.GiantReaction -> parsed.emoji
             is ParsedRebornMessage.Poll -> "📊 استطلاع: ${parsed.poll.question}"
             is ParsedRebornMessage.PollVote -> "🗳️ ${parsed.vote.label.ifBlank { "تم التصويت في الاستطلاع" }}"
+            is ParsedRebornMessage.ViewOnce -> "1️⃣ رسالة سرية لمرة واحدة"
+            is ParsedRebornMessage.Sticker -> "${parsed.glyph} ملصق: ${parsed.title}"
+            is ParsedRebornMessage.LocationPin -> "📍 موقع: ${parsed.label}"
+            is ParsedRebornMessage.ContactCard -> "👤 بطاقة صديق: ${parsed.displayName}"
             is ParsedRebornMessage.Effect -> when (parsed.effect) {
                 RebornMessageEffect.GIFT_WRAP -> "🎁 أرسل لك رسالة هدية — اضغط لفتحها"
                 RebornMessageEffect.SPOILER -> "🕶️ رسالة مموّهة — اضغط للكشف"
