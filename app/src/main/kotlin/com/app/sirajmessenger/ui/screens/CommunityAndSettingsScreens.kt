@@ -140,7 +140,7 @@ fun CommunityScreen(vm: SirajViewModel) {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(palette.background)
+            .background(if (palette.isLiquidGlass) androidx.compose.ui.graphics.Color.Transparent else palette.background)
             .statusBarsPadding(),
         contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 110.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),

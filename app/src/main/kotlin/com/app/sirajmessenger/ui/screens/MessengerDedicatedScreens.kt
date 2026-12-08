@@ -340,7 +340,7 @@ fun MessengerStoriesGridScreen(
     var subTab by remember { mutableIntStateOf(0) } // 0 = Messenger 2-Column Stories Grid, 1 = Community Feed
 
     if (subTab == 1) {
-        Column(modifier = Modifier.fillMaxSize().background(palette.background)) {
+        Column(modifier = Modifier.fillMaxSize().background(if (palette.isLiquidGlass) androidx.compose.ui.graphics.Color.Transparent else palette.background)) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -374,7 +374,7 @@ fun MessengerStoriesGridScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(palette.background)
+            .background(if (palette.isLiquidGlass) androidx.compose.ui.graphics.Color.Transparent else palette.background)
             .statusBarsPadding(),
         contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 92.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -632,7 +632,7 @@ fun MessengerCallsScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(palette.background)
+            .background(if (palette.isLiquidGlass) androidx.compose.ui.graphics.Color.Transparent else palette.background)
             .statusBarsPadding(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 92.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -778,7 +778,7 @@ fun MessengerPeopleScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(palette.background)
+            .background(if (palette.isLiquidGlass) androidx.compose.ui.graphics.Color.Transparent else palette.background)
             .statusBarsPadding(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 92.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),

@@ -270,7 +270,7 @@ fun AccountScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(palette.background)
+            .background(if (palette.isLiquidGlass) androidx.compose.ui.graphics.Color.Transparent else palette.background)
             .statusBarsPadding()
             .navigationBarsPadding()
             .imePadding(),

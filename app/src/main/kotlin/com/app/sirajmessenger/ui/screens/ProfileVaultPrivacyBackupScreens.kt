@@ -95,7 +95,7 @@ fun ProfileScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(palette.background)
+            .background(if (palette.isLiquidGlass) androidx.compose.ui.graphics.Color.Transparent else palette.background)
             .statusBarsPadding()
             .navigationBarsPadding()
             .imePadding(),
@@ -203,7 +203,7 @@ fun VaultScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(palette.background)
+            .background(if (palette.isLiquidGlass) androidx.compose.ui.graphics.Color.Transparent else palette.background)
             .statusBarsPadding()
             .navigationBarsPadding()
             .imePadding(),
@@ -362,7 +362,7 @@ fun PrivacyScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(palette.background)
+            .background(if (palette.isLiquidGlass) androidx.compose.ui.graphics.Color.Transparent else palette.background)
             .statusBarsPadding()
             .navigationBarsPadding()
             .imePadding(),
@@ -655,7 +655,7 @@ fun DataBackupScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(palette.background)
+            .background(if (palette.isLiquidGlass) androidx.compose.ui.graphics.Color.Transparent else palette.background)
             .statusBarsPadding()
             .navigationBarsPadding()
             .imePadding(),
