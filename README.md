@@ -1,30 +1,31 @@
 <div align="center">
 
-<img src="website/assets/icon.png" alt="Siraj Reborn v2.0.0 Icon" width="112" height="112" />
+<img src="website/assets/icon.png" alt="Siraj Reborn v3.0.0 Icon" width="112" height="112" />
 
-<h1>Siraj Reborn — سراج ريبورن (<code>v2.0.0</code>)</h1>
+<h1>Siraj Reborn — سراج ريبورن (<code>v3.0.0</code>)</h1>
 
-<p><strong>إصدار «النبض الحي v2.0» · خلفيات Mesh Gradient متنفسة 60fps · جزيئات تأثيرات الهدايا والقلوب والاحتفال والنار · سحب للرد نابضي وانفجار قلب بالضغط المزدوج · شعلة استمرارية المحادثة · رسائل مخفية <code>||Spoiler||</code> · نافذة فيديو <code>PiP</code> مغناطيسية ورادار <code>LAN</code> · متطابق <code>38/38</code> مع <a href="https://github.com/Moryjin/siraj">Siraj v7.0.0</a></strong></p>
+<p><strong>إصدار «الزجاج السائل v3.0» · تصميم <code>Apple Liquid Glass</code> (مظلم ونهاري) · 100% خالٍ من <code>AI</code> · شريط تابلت تكيّفي · توقيع دائم <code>RSA-2048</code> · خلفيات Mesh Gradient 60fps وجزيئات الهدايا والقلوب والرسائل المخفية <code>||Spoiler||</code> · متطابق <code>37/37</code> مع <a href="https://github.com/Moryjin/siraj">Siraj v8.0.0</a></strong></p>
 
 <p>
-  <a href="https://github.com/Moryjin/siraj-reborn/releases/latest"><img src="https://img.shields.io/badge/Download_APK-v2.0.0-0084FF?style=for-the-badge&logo=android&logoColor=white" alt="Download APK v2.0.0" /></a>
-  <a href="https://moryjin.github.io/siraj-reborn/"><img src="https://img.shields.io/badge/Website-Live_Preview-7C3AED?style=for-the-badge&logo=githubpages&logoColor=white" alt="Static UI Preview" /></a>
+  <a href="https://github.com/Moryjin/siraj-reborn/releases/latest"><img src="https://img.shields.io/badge/Download_APK-v3.0.0-0084FF?style=for-the-badge&logo=android&logoColor=white" alt="Download APK v3.0.0" /></a>
+  <a href="https://moryjin.github.io/siraj-reborn/"><img src="https://img.shields.io/badge/Website-Liquid_Glass_Live-7C3AED?style=for-the-badge&logo=githubpages&logoColor=white" alt="Live Liquid Glass Website" /></a>
   <a href="https://github.com/Moryjin/siraj-reborn/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Moryjin/siraj-reborn/ci.yml?branch=main&style=for-the-badge&label=Kotlin%20CI&color=22C55E" alt="CI Status" /></a>
-  <img src="https://img.shields.io/badge/Kotlin-2.1.20-7C3AED?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin" />
-  <img src="https://img.shields.io/badge/Siraj_Parity-38%2F38_Synced-22C55E?style=for-the-badge" alt="Shared Parity 38/38" />
+  <img src="https://img.shields.io/badge/Zero_AI-100%25_Pure_Privacy-22C55E?style=for-the-badge" alt="Zero AI" />
+  <img src="https://img.shields.io/badge/Siraj_Parity-37%2F37_Synced-22C55E?style=for-the-badge" alt="Shared Parity 37/37" />
+  <img src="https://img.shields.io/badge/Signing-Official_RSA--2048-38BDF8?style=for-the-badge" alt="Official Signing" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-0F172A?style=for-the-badge" alt="MIT License" /></a>
 </p>
 
 <p>
-  <a href="https://github.com/Moryjin/siraj-reborn/releases/latest"><strong>تحميل الإصدار v2.0.0 (APK / AAB)</strong></a> ·
-  <a href="https://moryjin.github.io/siraj-reborn/"><strong>الموقع التعريفي</strong></a> ·
+  <a href="https://github.com/Moryjin/siraj-reborn/releases/latest"><strong>تحميل الإصدار v3.0.0 (APK / AAB موقّع)</strong></a> ·
+  <a href="https://moryjin.github.io/siraj-reborn/"><strong>الموقع التفاعلي</strong></a> ·
   <a href="README_EN.md"><strong>English README</strong></a> ·
-  <a href="https://github.com/Moryjin/siraj"><strong>المشروع الشقيق Siraj</strong></a>
+  <a href="https://github.com/Moryjin/siraj"><strong>المشروع الشقيق Siraj v8.0.0</strong></a>
 </p>
 
 <br />
 
-<img src="docs/images/siraj-reborn-hero-banner.png" alt="Siraj Reborn v1.2.0 Electric Pulse Messenger Hero Banner" width="100%" />
+<img src="docs/images/siraj-reborn-v3-showcase.png" alt="Siraj Reborn v3.0.0 — لقطات حقيقية لوضعي الزجاج السائل المظلم والنهاري والتابلت" width="100%" />
 
 </div>
 
@@ -43,17 +44,17 @@
 
 ---
 
-## الجديد في `Siraj Reborn v2.0.0` (إصدار النبض الحي)
+## الجديد في `Siraj Reborn v3.0.0` (إصدار الزجاج السائل · 100% Zero-AI)
 
-- **خلفيات ثيمات `Mesh Gradient` متنفسة (`60fps`)**: تدرّج حي يتنفس خلف المحادثة بألوان كل ثيم من ثيمات `Reborn` الثمانية.
-- **محرّك جزيئات تأثيرات الرسائل (`60fps`)**: فتح الهدايا المغلّفة بالاهتزاز اللمسي، قلوب واحتفالات وجمر نار متصاعدة، وغبار نجوم للرسائل المخفية (`SpoilerParticleVeil` + `||spoiler||`).
-- **سحب للرد نابضي + انفجار ❤️ بالضغط المزدوج**: حركة سحب بفيزياء نابضية مع عتبة لمسية، وتفاعل قلب نابض وسط الفقاعة عند النقر المزدوج.
-- **شعلة استمرارية المحادثة (`🔥 Streak`)**: شارة تلقائية تظهر في رأس المحادثة عند التواصل لأيام متتالية.
-- **مزايا `Siraj v7.0.0` مدمجة بالكامل**: نافذة مكالمات فيديو `PiP` مغناطيسية قابلة للسحب، هالة صوت للمكالمات، ورادار السونار الحي لغرف `LAN` مع بقاء التطابق الأمني `38/38 SHA-256` سليماً 100%.
+- **حذف كامل بنسبة `100%` للذكاء الاصطناعي (`Zero-AI`)**: إزالة شاملة لـ `AI Studio` ومحرك وشاشات ومفاتيح الذكاء الاصطناعي مع بوابة تحقق آلي داخل `CI`.
+- **تصميم `Apple Liquid Glass` المزدوج (مظلم + نهاري)**: هوية زجاجية سماوية-ياقوتية متلألئة مع انتقالات لونية سلسة، حواف انكسار ضوئية، وتباين `WCAG AA+`.
+- **شريط تنقل تكيّفي للتابلت (`≥ 600dp NavigationRail`)**: واجهة تكيّفية أنيقة للشاشات الكبيرة مع حركات نابضية واستجابة لمسية دقيقة.
+- **أيقونة بلورية جديدة كلياً وتوقيع دائم `RSA-2048`**: مميزة عن `Siraj` على شاشة الهاتف مع دعم معماريات شامل (`arm64-v8a` + `armeabi-v7a` + `x86_64`) وتطابق أمني `37/37 SHA-256` مع `Siraj v8.0.0`.
+- **مزايا النبض الحي**: خلفيات `Mesh Gradient 60fps`، جزيئات الهدايا والقلوب والرسائل المخفية `||Spoiler||`، سحب للرد نابضي، شعلة الاستمرارية `🔥`، نافذة `PiP` مغناطيسية، ورادار `LAN`.
 
 ---
 
-## نظرة عامة على `Siraj Reborn v2.0.0` والتوافق الفعلي مع `Siraj v7.0.0`
+## نظرة عامة على `Siraj Reborn v3.0.0` والتوافق الفعلي مع `Siraj v8.0.0`
 
 **سراج ريبورن (`com.moryjin.sirajreborn`)** تطبيق أندرويد مستقل يُثبّت بجانب **`Siraj` (`com.app.sirajmessenger`)** ويتصل بنفس مخطط `Supabase` (المهاجرات `0001..0009` + `0011` الاختياري للتحصين، مع إمكانية تغيير عنوان الخادم من الإعدادات).
 
