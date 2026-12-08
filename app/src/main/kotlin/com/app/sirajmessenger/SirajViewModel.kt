@@ -9,7 +9,6 @@ import com.app.sirajmessenger.core.security.ReplayWindowTracker
 import com.app.sirajmessenger.core.security.SirajE2eeProtocol
 import com.app.sirajmessenger.core.security.SirajMediaCipher
 import com.app.sirajmessenger.core.security.SirajSafetyNumber
-import com.app.sirajmessenger.data.ai.SirajAiEngine
 import com.app.sirajmessenger.data.bubbles.RebornBubbleHelper
 import com.app.sirajmessenger.data.calls.ActiveCallUiState
 import com.app.sirajmessenger.data.calls.IncomingCallOffer
@@ -33,8 +32,6 @@ import com.app.sirajmessenger.data.local.VaultPinLockout
 import com.app.sirajmessenger.data.media.SirajMediaEngine
 import com.app.sirajmessenger.data.media.VoicePlaybackState
 import com.app.sirajmessenger.data.media.VoiceRecordingState
-import com.app.sirajmessenger.data.model.AiAssistantConfig
-import com.app.sirajmessenger.data.model.AiChatMessage
 import com.app.sirajmessenger.data.model.AppLanguage
 import com.app.sirajmessenger.data.model.AppThemeMode
 import com.app.sirajmessenger.data.model.CallLogEntry
@@ -169,12 +166,6 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _consumedViewOnceIds = MutableStateFlow(storage.loadConsumedViewOnceIds())
     val consumedViewOnceIds: StateFlow<Set<String>> = _consumedViewOnceIds.asStateFlow()
-
-    private val _aiMessages = MutableStateFlow<List<AiChatMessage>>(emptyList())
-    val aiMessages: StateFlow<List<AiChatMessage>> = _aiMessages.asStateFlow()
-
-    private val _aiBusy = MutableStateFlow(false)
-    val aiBusy: StateFlow<Boolean> = _aiBusy.asStateFlow()
 
     private var activeOpenChatId: String? = null
     private var activeRealtimeJob: Job? = null
@@ -2051,45 +2042,6 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
 
     fun updateIceServerConfig(config: IceServerConfig) {
         updateAndPersist { s -> s.copy(iceServerConfig = config) }
-    }
-
-    // ---- Milestone 13: Strictly Opt-In Isolated AI Assistant ----
-
-    fun updateAiConfig(config: AiAssistantConfig, newApiKey: String? = null) {
-        if (!newApiKey.isNullOrBlank()) {
-            val saved = runCatching { storage.saveAiApiKey(newApiKey) }.isSuccess
-            if (!saved) return
-        }
-        updateAndPersist { s -> s.copy(aiConfig = config) }
-    }
-
-    fun hasStoredAiKey(): Boolean = storage.hasAiApiKey()
-
-    fun clearAiKey() {
-        storage.clearAiApiKey()
-    }
-
-    fun clearAiSession() {
-        _aiMessages.value = emptyList()
-    }
-
-    suspend fun sendAiPrompt(prompt: String): Result<String> {
-        val clean = prompt.trim()
-        if (clean.isEmpty()) return Result.failure(IllegalArgumentException("النص فارغ"))
-        val userMsg = AiChatMessage(id = "ai-u-${System.currentTimeMillis()}", fromUser = true, text = clean)
-        _aiMessages.value = _aiMessages.value + userMsg
-        _aiBusy.value = true
-        val res = SirajAiEngine.ask(
-            config = _state.value.aiConfig,
-            apiKey = storage.loadAiApiKey(),
-            userPrompt = clean,
-        )
-        _aiBusy.value = false
-        res.onSuccess { reply ->
-            val botMsg = AiChatMessage(id = "ai-b-${System.currentTimeMillis()}", fromUser = false, text = reply)
-            _aiMessages.value = _aiMessages.value + botMsg
-        }
-        return res
     }
 
     override fun onCleared() {

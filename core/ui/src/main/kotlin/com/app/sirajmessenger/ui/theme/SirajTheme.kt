@@ -1,5 +1,7 @@
 package com.app.sirajmessenger.ui.theme
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -7,6 +9,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -58,10 +61,15 @@ data class SirajRadii(
 @Immutable
 data class SirajPalette(
     val isDark: Boolean,
+    val isLiquidGlass: Boolean = false,
     val background: Color,
     val surface: Color,
     val elevated: Color,
     val border: Color,
+    val glassRimTop: Color = Color.Transparent,
+    val glassRimBottom: Color = Color.Transparent,
+    val ambientOrbPrimary: Color = Color.Transparent,
+    val ambientOrbSecondary: Color = Color.Transparent,
     val text: Color,
     val muted: Color,
     val primary: Color,
@@ -132,6 +140,62 @@ val SirajAmoledPalette = SirajDarkPalette.copy(
     border = Color(0xFF1F263B),
     nightCard = Color(0xFF0D111E),
     theirBubble = Color(0xFF111624),
+)
+
+val SirajLiquidGlassDarkPalette = SirajPalette(
+    isDark = true,
+    isLiquidGlass = true,
+    background = Color(0xFF050A17),
+    surface = Color(0xB8111B33),
+    elevated = Color(0xCC1B2848),
+    border = Color(0x42D8F3FF),
+    glassRimTop = Color(0x60E0F7FF),
+    glassRimBottom = Color(0x2038BDF8),
+    ambientOrbPrimary = Color(0x2C38BDF8),
+    ambientOrbSecondary = Color(0x286366F1),
+    text = Color(0xFFF8FAFC),
+    muted = Color(0xFFA1B4CE),
+    primary = Color(0xFF38BDF8),
+    primaryInk = Color(0xFF031424),
+    primarySoft = Color(0x2C38BDF8),
+    mint = Color(0xFF34D399),
+    mintSoft = Color(0x2634D399),
+    danger = Color(0xFFFB7185),
+    dangerSoft = Color(0x26FB7185),
+    nightCard = Color(0xC8111B34),
+    nightText = Color(0xFFF8FAFC),
+    nightMuted = Color(0xFFA5B8D4),
+    myBubble = Color(0xFF0284C7),
+    myBubbleText = Color(0xFFFFFFFF),
+    theirBubble = Color(0xC217233E),
+)
+
+val SirajLiquidGlassLightPalette = SirajPalette(
+    isDark = false,
+    isLiquidGlass = true,
+    background = Color(0xFFECF3FC),
+    surface = Color(0xD8FFFFFF),
+    elevated = Color(0xBCE2EDF9),
+    border = Color(0xC8FFFFFF),
+    glassRimTop = Color(0xF5FFFFFF),
+    glassRimBottom = Color(0x240F172A),
+    ambientOrbPrimary = Color(0x2638BDF8),
+    ambientOrbSecondary = Color(0x206366F1),
+    text = Color(0xFF0F172A),
+    muted = Color(0xFF475569),
+    primary = Color(0xFF0077E6),
+    primaryInk = Color(0xFFFFFFFF),
+    primarySoft = Color(0x1E0077E6),
+    mint = Color(0xFF15803D),
+    mintSoft = Color(0x1C15803D),
+    danger = Color(0xFFE11D48),
+    dangerSoft = Color(0x1CE11D48),
+    nightCard = Color(0xE810182E),
+    nightText = Color(0xFFF8FAFC),
+    nightMuted = Color(0xFFA9B8D4),
+    myBubble = Color(0xFF0077E6),
+    myBubbleText = Color(0xFFFFFFFF),
+    theirBubble = Color(0xE6FFFFFF),
 )
 
 fun SirajPalette.withAccent(accent: SirajAccentPreset): SirajPalette = when (accent) {
@@ -261,11 +325,30 @@ fun SirajTheme(
     content: @Composable () -> Unit,
 ) {
     val basePalette = when (themeMode) {
+        AppThemeMode.LIQUID_GLASS_DARK -> SirajLiquidGlassDarkPalette
+        AppThemeMode.LIQUID_GLASS_LIGHT -> SirajLiquidGlassLightPalette
         AppThemeMode.LIGHT -> SirajLightPalette
         AppThemeMode.DARK -> SirajDarkPalette
         AppThemeMode.AMOLED -> SirajAmoledPalette
     }
-    val palette = basePalette.withAccent(accentPreset)
+    val rawPalette = basePalette.withAccent(accentPreset)
+    val animSpec = tween<Color>(durationMillis = 260)
+    val animBg by animateColorAsState(rawPalette.background, animSpec, label = "rebornBg")
+    val animSurface by animateColorAsState(rawPalette.surface, animSpec, label = "rebornSurface")
+    val animElevated by animateColorAsState(rawPalette.elevated, animSpec, label = "rebornElevated")
+    val animBorder by animateColorAsState(rawPalette.border, animSpec, label = "rebornBorder")
+    val animText by animateColorAsState(rawPalette.text, animSpec, label = "rebornText")
+    val animMuted by animateColorAsState(rawPalette.muted, animSpec, label = "rebornMuted")
+    val animPrimary by animateColorAsState(rawPalette.primary, animSpec, label = "rebornPrimary")
+    val palette = rawPalette.copy(
+        background = animBg,
+        surface = animSurface,
+        elevated = animElevated,
+        border = animBorder,
+        text = animText,
+        muted = animMuted,
+        primary = animPrimary,
+    )
 
     val colorScheme = if (palette.isDark) {
         darkColorScheme(

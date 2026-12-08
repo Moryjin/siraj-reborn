@@ -2,8 +2,7 @@ package com.app.sirajmessenger
 
 import com.app.sirajmessenger.data.local.BackupParseResult
 import com.app.sirajmessenger.data.local.LocalBackupEngine
-import com.app.sirajmessenger.data.model.AiAssistantConfig
-import com.app.sirajmessenger.data.model.AiProviderType
+import com.app.sirajmessenger.data.model.AppThemeMode
 import com.app.sirajmessenger.data.model.CallLogEntry
 import com.app.sirajmessenger.data.model.CallType
 import com.app.sirajmessenger.data.model.ChatMessage
@@ -81,7 +80,7 @@ class SirajReleaseQaUnitTest {
             callHistory = listOf(
                 CallLogEntry("cl-1", "سارة", "@sara", "conv-1", CallType.VIDEO, outgoing = true, durationSec = 95),
             ),
-            aiConfig = AiAssistantConfig(enabled = true, provider = AiProviderType.OLLAMA_LOCAL, baseUrl = "http://192.168.1.5:11434", modelName = "llama3.2"),
+            themeMode = AppThemeMode.LIQUID_GLASS_LIGHT,
         )
 
         val encrypted = LocalBackupEngine.exportEncryptedJson(fullState, passphrase = "SirajV6StrongPassword!")
@@ -95,6 +94,6 @@ class SirajReleaseQaUnitTest {
         assertEquals(1, ok.posts.first().comments.size)
         assertEquals("لحظة إطلاق v6.0", ok.stories.first().text)
         assertEquals(95, ok.callHistory.first().durationSec)
-        assertEquals(AiProviderType.OLLAMA_LOCAL, ok.aiConfig.provider)
+        assertEquals(AppThemeMode.LIQUID_GLASS_LIGHT, ok.themeMode)
     }
 }

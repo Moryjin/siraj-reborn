@@ -7,6 +7,8 @@ const val SELF_NOTES_CHAT_ID = "siraj-self-notes"
 
 @Serializable
 enum class AppThemeMode {
+    LIQUID_GLASS_DARK,
+    LIQUID_GLASS_LIGHT,
     LIGHT,
     DARK,
     AMOLED,
@@ -253,33 +255,10 @@ data class IceServerConfig(
 )
 
 @Serializable
-enum class AiProviderType {
-    OPENAI_COMPATIBLE,
-    GEMINI,
-    OLLAMA_LOCAL,
-}
-
-@Serializable
-data class AiAssistantConfig(
-    val enabled: Boolean = false,
-    val provider: AiProviderType = AiProviderType.OPENAI_COMPATIBLE,
-    val baseUrl: String = "https://api.openai.com/v1",
-    val modelName: String = "gpt-4o-mini",
-)
-
-@Serializable
-data class AiChatMessage(
-    val id: String,
-    val fromUser: Boolean,
-    val text: String,
-    val createdAtMs: Long = System.currentTimeMillis(),
-)
-
-@Serializable
 data class SirajState(
     val schemaVersion: Int = SIRAJ_SCHEMA_VERSION,
     val profile: UserProfile = UserProfile(),
-    val themeMode: AppThemeMode = AppThemeMode.DARK,
+    val themeMode: AppThemeMode = AppThemeMode.LIQUID_GLASS_DARK,
     val accentPreset: SirajAccentPreset = SirajAccentPreset.AMBER,
     val language: AppLanguage = AppLanguage.ARABIC,
     val screenshotProtectionEnabled: Boolean = true,
@@ -291,7 +270,6 @@ data class SirajState(
     val followingHandles: List<String> = emptyList(),
     val callHistory: List<CallLogEntry> = emptyList(),
     val iceServerConfig: IceServerConfig = IceServerConfig(),
-    val aiConfig: AiAssistantConfig = AiAssistantConfig(),
     val blockedHandles: List<String> = emptyList(),
     val reports: List<SafetyReport> = emptyList(),
 )

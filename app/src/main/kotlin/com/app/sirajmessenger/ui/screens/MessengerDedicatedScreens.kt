@@ -242,13 +242,6 @@ fun MessengerSideDrawerContent(
                 onClick = { onCloseDrawer(); onNavigateRoute("vault") },
             )
             MessengerDrawerRow(
-                icon = Icons.Rounded.AutoAwesome,
-                label = "المساعد الذكي (AI Studio)",
-                tint = Color(0xFF7C3AED),
-                selected = currentRoute == "ai-assistant",
-                onClick = { onCloseDrawer(); onNavigateRoute("ai-assistant") },
-            )
-            MessengerDrawerRow(
                 icon = Icons.Rounded.Schedule,
                 label = "الرسائل المجدولة",
                 badge = if (scheduled.isNotEmpty()) "${scheduled.size}" else null,

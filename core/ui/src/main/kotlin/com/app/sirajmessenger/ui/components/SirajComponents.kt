@@ -24,11 +24,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -61,9 +64,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -114,6 +120,36 @@ fun SirajTopBar(
 }
 
 @Composable
+fun SirajLiquidBackdrop(modifier: Modifier = Modifier) {
+    val palette = LocalSirajPalette.current
+    Canvas(
+        modifier = modifier
+            .fillMaxSize()
+            .background(palette.background),
+    ) {
+        if (!palette.isLiquidGlass) return@Canvas
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(palette.ambientOrbPrimary, Color.Transparent),
+                center = Offset(size.width * 0.16f, size.height * 0.10f),
+                radius = size.minDimension * 0.72f,
+            ),
+            radius = size.minDimension * 0.72f,
+            center = Offset(size.width * 0.16f, size.height * 0.10f),
+        )
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(palette.ambientOrbSecondary, Color.Transparent),
+                center = Offset(size.width * 0.86f, size.height * 0.76f),
+                radius = size.minDimension * 0.78f,
+            ),
+            radius = size.minDimension * 0.78f,
+            center = Offset(size.width * 0.86f, size.height * 0.76f),
+        )
+    }
+}
+
+@Composable
 fun SirajIconTile(
     icon: ImageVector,
     contentDescription: String,
@@ -121,13 +157,37 @@ fun SirajIconTile(
     tint: Color? = null,
 ) {
     val palette = LocalSirajPalette.current
+    val haptic = LocalHapticFeedback.current
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.92f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMedium,
+        ),
+        label = "iconTileScale",
+    )
+    val rim = if (palette.isLiquidGlass) {
+        BorderStroke(1.dp, Brush.verticalGradient(listOf(palette.glassRimTop, palette.glassRimBottom)))
+    } else {
+        BorderStroke(1.dp, palette.border)
+    }
     Surface(
-        onClick = onClick,
+        onClick = {
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            onClick()
+        },
+        interactionSource = interactionSource,
         shape = RoundedCornerShape(14.dp),
         color = palette.surface,
-        border = BorderStroke(1.dp, palette.border),
+        border = rim,
         modifier = Modifier
             .size(48.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
             .semantics { this.contentDescription = contentDescription },
     ) {
         Box(contentAlignment = Alignment.Center) {
@@ -415,22 +475,38 @@ fun SirajFloatingBottomBar(
 ) {
     val palette = LocalSirajPalette.current
     val strings = LocalSirajStrings.current
+    val haptic = LocalHapticFeedback.current
     fun tabLabel(tab: SirajBottomTab): String = when (tab) {
         SirajBottomTab.CHATS -> strings.tabChats
         SirajBottomTab.COMMUNITY -> strings.tabCommunity
         SirajBottomTab.CALLS -> if (strings.tabChats == "Chats") "Calls" else "المكالمات"
         SirajBottomTab.PEOPLE -> if (strings.tabChats == "Chats") "People" else "الأشخاص"
     }
+    val barRim = if (palette.isLiquidGlass) {
+        BorderStroke(1.1.dp, Brush.verticalGradient(listOf(palette.glassRimTop, palette.glassRimBottom)))
+    } else {
+        BorderStroke(0.5.dp, palette.border)
+    }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(if (palette.isLiquidGlass) Color.Transparent else palette.surface)
+            .navigationBarsPadding()
+            .padding(
+                horizontal = if (palette.isLiquidGlass) 14.dp else 0.dp,
+                vertical = if (palette.isLiquidGlass) 8.dp else 0.dp,
+            ),
+    ) {
     Surface(
+        shape = if (palette.isLiquidGlass) RoundedCornerShape(26.dp) else RoundedCornerShape(0.dp),
         color = palette.surface,
-        border = BorderStroke(0.5.dp, palette.border),
-        shadowElevation = 0.dp,
+        border = barRim,
+        shadowElevation = if (palette.isLiquidGlass) 10.dp else 0.dp,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .navigationBarsPadding()
                 .padding(horizontal = 8.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically,
@@ -478,7 +554,10 @@ fun SirajFloatingBottomBar(
                         .clickable(
                             interactionSource = interactionSource,
                             indication = null,
-                        ) { onSelect(tab) }
+                        ) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onSelect(tab)
+                        }
                         .padding(vertical = 5.dp),
                 ) {
                     Box(contentAlignment = Alignment.TopEnd) {
@@ -518,6 +597,133 @@ fun SirajFloatingBottomBar(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                }
+            }
+        }
+    }
+    }
+}
+
+@Composable
+fun SirajTabletNavigationRail(
+    currentRoute: String?,
+    unreadChatsCount: Int,
+    onSelect: (SirajBottomTab) -> Unit,
+) {
+    val palette = LocalSirajPalette.current
+    val strings = LocalSirajStrings.current
+    val haptic = LocalHapticFeedback.current
+    fun tabLabel(tab: SirajBottomTab): String = when (tab) {
+        SirajBottomTab.CHATS -> strings.tabChats
+        SirajBottomTab.COMMUNITY -> strings.tabCommunity
+        SirajBottomTab.CALLS -> if (strings.tabChats == "Chats") "Calls" else "المكالمات"
+        SirajBottomTab.PEOPLE -> if (strings.tabChats == "Chats") "People" else "الأشخاص"
+    }
+    val railRim = if (palette.isLiquidGlass) {
+        BorderStroke(1.1.dp, Brush.verticalGradient(listOf(palette.glassRimTop, palette.glassRimBottom)))
+    } else {
+        BorderStroke(1.dp, palette.border)
+    }
+    Box(
+        modifier = Modifier
+            .fillMaxHeight()
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(start = 12.dp, top = 12.dp, bottom = 12.dp),
+    ) {
+        Surface(
+            shape = RoundedCornerShape(26.dp),
+            color = palette.surface,
+            border = railRim,
+            shadowElevation = if (palette.isLiquidGlass) 10.dp else 4.dp,
+            modifier = Modifier
+                .width(86.dp)
+                .fillMaxHeight(),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(vertical = 14.dp, horizontal = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                LanternBrandEmblem(size = 46.dp)
+                Spacer(Modifier.height(6.dp))
+                SirajBottomTab.entries.forEach { tab ->
+                    val selected = currentRoute == tab.route
+                    val interactionSource = remember { MutableInteractionSource() }
+                    val pressed by interactionSource.collectIsPressedAsState()
+                    val bg by animateColorAsState(
+                        targetValue = if (selected) palette.primarySoft else Color.Transparent,
+                        animationSpec = tween(180, easing = SirajMotion.EaseOut),
+                        label = "railBg",
+                    )
+                    val fg by animateColorAsState(
+                        targetValue = if (selected) palette.primary else palette.muted,
+                        animationSpec = tween(180, easing = SirajMotion.EaseOut),
+                        label = "railFg",
+                    )
+                    val scale by animateFloatAsState(
+                        targetValue = if (pressed) 0.93f else 1f,
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioNoBouncy,
+                            stiffness = Spring.StiffnessMediumLow,
+                        ),
+                        label = "railScale",
+                    )
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .graphicsLayer {
+                                scaleX = scale
+                                scaleY = scale
+                            }
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(bg)
+                            .clickable(
+                                interactionSource = interactionSource,
+                                indication = null,
+                            ) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onSelect(tab)
+                            }
+                            .padding(vertical = 10.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.TopEnd) {
+                            Icon(
+                                imageVector = tab.icon,
+                                contentDescription = tabLabel(tab),
+                                tint = fg,
+                                modifier = Modifier
+                                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                                    .size(22.dp),
+                            )
+                            if (tab == SirajBottomTab.CHATS && unreadChatsCount > 0) {
+                                Box(
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .background(Color(0xFFEF4444))
+                                        .padding(horizontal = 4.dp, vertical = 1.dp),
+                                ) {
+                                    Text(
+                                        text = if (unreadChatsCount > 99) "99+" else unreadChatsCount.toString(),
+                                        color = Color.White,
+                                        fontSize = 8.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = tabLabel(tab),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = fg,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
         }

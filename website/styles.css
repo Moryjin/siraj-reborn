@@ -1,4 +1,51 @@
-:root {
+:root,
+[data-theme="glass-dark"] {
+  --bg: #050a17;
+  --bg-elev: rgba(17, 27, 51, 0.72);
+  --surface: rgba(24, 38, 70, 0.72);
+  --border: rgba(216, 243, 255, 0.22);
+  --fg: #f8fafc;
+  --muted: #a1b4ce;
+  --dim: #7388a8;
+  --cobalt: #38bdf8;
+  --violet: #818cf8;
+  --magenta: #f472b6;
+  --emerald: #34d399;
+  --amber: #fbbf24;
+  --chat-start: #0284c7;
+  --chat-end: #6366f1;
+  --shadow: 0 26px 68px rgba(0, 0, 0, 0.54), inset 0 1px 0 rgba(224, 247, 255, 0.26);
+}
+
+[data-theme="glass-light"] {
+  --bg: #ecf3fc;
+  --bg-elev: rgba(226, 237, 249, 0.80);
+  --surface: rgba(255, 255, 255, 0.80);
+  --border: rgba(255, 255, 255, 0.90);
+  --fg: #0f172a;
+  --muted: #475569;
+  --dim: #64748b;
+  --cobalt: #0077e6;
+  --violet: #6366f1;
+  --magenta: #db2777;
+  --emerald: #15803d;
+  --amber: #d97706;
+  --chat-start: #0077e6;
+  --chat-end: #4f46e5;
+  --shadow: 0 22px 54px rgba(15, 23, 42, 0.11), inset 0 1px 0 rgba(255, 255, 255, 0.96);
+}
+
+[data-theme="glass-dark"] .bento-card,
+[data-theme="glass-dark"] .phone-frame,
+[data-theme="glass-dark"] .download-box,
+[data-theme="glass-light"] .bento-card,
+[data-theme="glass-light"] .phone-frame,
+[data-theme="glass-light"] .download-box {
+  backdrop-filter: blur(22px) saturate(165%);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+}
+
+[data-theme="dark"] {
   --bg: #090c16;
   --bg-elev: #121728;
   --surface: #182036;

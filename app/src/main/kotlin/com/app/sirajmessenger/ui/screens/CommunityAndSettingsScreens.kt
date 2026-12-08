@@ -586,7 +586,6 @@ fun SettingsScreen(
     onOpenPrivacy: () -> Unit,
     onOpenVault: () -> Unit,
     onOpenLan: () -> Unit,
-    onOpenAiAssistant: () -> Unit = {},
 ) {
     val palette = LocalSirajPalette.current
     val state by vm.state.collectAsState()
@@ -600,7 +599,7 @@ fun SettingsScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(palette.background)
+            .background(if (palette.isLiquidGlass) Color.Transparent else palette.background)
             .statusBarsPadding()
             .verticalScroll(rememberScrollState())
             .padding(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 110.dp),
@@ -638,11 +637,50 @@ fun SettingsScreen(
             }
         }
 
-        SettingsGroup("المظهر وهوية الفانوس") {
+        SettingsGroup("المظهر · زجاج سائل وهوية ريبورن") {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(12.dp),
+                    .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                listOf(
+                    Triple(AppThemeMode.LIQUID_GLASS_DARK, "زجاج سائل مظلم", Color(0xFF07132A)),
+                    Triple(AppThemeMode.LIQUID_GLASS_LIGHT, "زجاج سائل نهاري", Color(0xFFE9F3FD)),
+                ).forEach { (mode, title, swatch) ->
+                    val selected = state.themeMode == mode
+                    Surface(
+                        onClick = { vm.setThemeMode(mode) },
+                        shape = RoundedCornerShape(16.dp),
+                        color = if (selected) palette.primarySoft else palette.elevated,
+                        border = BorderStroke(1.6.dp, if (selected) palette.primary else palette.border),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(vertical = 11.dp, horizontal = 8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(26.dp)
+                                    .clip(RoundedCornerShape(9.dp))
+                                    .background(swatch),
+                            )
+                            Text(
+                                text = title,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (selected) palette.primary else palette.text,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 listOf(
@@ -819,16 +857,6 @@ fun SettingsScreen(
                     colors = SwitchDefaults.colors(checkedTrackColor = palette.primary),
                 )
             }
-        }
-
-        // Milestone 13: Strictly Opt-In Isolated AI Assistant Entry
-        SettingsGroup("المساعد الذكي") {
-            SettingsTile(
-                icon = Icons.Rounded.AutoAwesome,
-                title = "المساعد الذكي الخاص",
-                subtitle = if (state.aiConfig.enabled) "مفعّل · معزول تماماً عن محادثاتك" else "اختياري · لا يصل لرسائلك الخاصة",
-                onClick = onOpenAiAssistant,
-            )
         }
 
         // Milestone 11: Call Network Settings & Call History
